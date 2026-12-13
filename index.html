@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Xperts Trading - Diesel Supply & Logistics Karachi</title>
+    <!-- Tailwind CSS with hardware acceleration support -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- jsPDF for real PDF invoice generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Firebase SDKs (App, Database & Messaging) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
+    <style id="offlineFallbackStyle">
+        html, body {
+            background-color: #020617 !important;
+            color: #f1f5f9 !important;
+            margin: 0;
+            padding: 0;
+        }
+        .hidden { display: none !important; }
+        input, select, textarea {
+            background-color: #020617;
+            color: #ffffff;
+            border: 1px solid #334155;
+        }
+        button { cursor: pointer; }
+        img { max-width: 100%; height: auto; }
+    </style>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes pulseLogo {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(220, 38, 38, 0.5); }
+            50% { transform: scale(1.06); box-shadow: 0 0 40px rgba(220, 38, 38, 0.8); }
+        }
+        .animate-logo { animation: pulseLogo 2.5s infinite ease-in-out; }
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide { animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        * {
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        
+        .swipeable-card {
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            touch-action: pan-y;
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            #invoiceReceiptModal, #invoiceReceiptModal * { visibility: visible; }
+            #invoiceReceiptModal {
+                position: fixed !important;
+                inset: 0 !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+            }
+            #invoicePrintActions { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-red-600 selection:text-white">
+
+    <!-- FLOATING NOTIFICATION BANNER -->
+    <div id="notificationToast" class="fixed top-4 left-4 right-4 z-50 max-w-md mx-auto hidden transform transition-all duration-300">
+        <div id="toastContent" class="bg-slate-900 border border-red-500/50 p-4 rounded-xl shadow-2xl shadow-red-950/80 flex items-start gap-3 animate-slide backdrop-blur-md">
+            <div id="toastIcon" class="w-10 h-10 rounded-xl bg-red-600/20 text-red-500 flex items-center justify-center flex-shrink-0 text-lg border border-red-500/30">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+            <div class="flex-grow">
+                <h4 id="toastTitle" class="text-sm font-bold text-white tracking-wide">Notification</h4>
+                <p id="toastMessage" class="text-xs text-slate-300 mt-0.5 leading-relaxed">Details here...</p>
+            </div>
+            <button type="button" onclick="hideNotificationToast()" class="text-slate-400 hover:text-white text-xs p-1 transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- STARTUP SPLASH SCREEN -->
+    <div id="splashScreen" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-6 space-y-6 transition-opacity duration-700">
+        <div class="relative w-32 h-32 rounded-3xl bg-gradient-to-br from-red-600 via-red-700 to-red-950 p-1 shadow-2xl shadow-red-900/60 animate-logo flex items-center justify-center border border-red-500/50 overflow-hidden">
+            <div id="splashBrandLogoBox" class="w-full h-full bg-slate-950 rounded-2xl flex flex-col items-center justify-center overflow-hidden relative">
+                <span class="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-red-600 tracking-tighter">X</span>
+                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">TRADING</span>
+            </div>
+        </div>
+        <div class="text-center space-y-2 max-w-xs">
+            <h1 class="text-2xl font-extrabold text-white tracking-tight">Xperts Trading</h1>
+            <p class="text-xs text-red-400 font-semibold tracking-widest uppercase">Diesel Supply Karachi</p>
+            <p class="text-[10px] text-slate-500 font-medium">Pakistan's Premier Diesel Fleet & Logistics Platform</p>
+        </div>
+        <div class="flex items-center space-x-2 pt-4">
+            <div class="w-2 h-2 bg-red-600 rounded-full animate-bounce"></div>
+            <div class="w-2 h-2 bg-red-600 rounded-full animate-bounce [animation-delay:-.2s]"></div>
+            <div class="w-2 h-2 bg-red-600 rounded-full animate-bounce [animation-delay:-.4s]"></div>
+        </div>
+    </div>
+
+    <!-- Header / Brand Section -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 p-4 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div id="headerBrandLogoBox" class="w-10 h-10 bg-gradient-to-br from-red-600 to-red-800 rounded-xl flex items-center justify-center font-black text-white shadow-lg shadow-red-900/40 text-xl border border-red-500/30 overflow-hidden flex-shrink-0">
+                    X
+                </div>
+                <div>
+                    <h1 class="text-base font-bold text-white leading-tight tracking-tight flex items-center gap-1.5">
+                        Xperts Trading
+                        <span class="text-[9px] bg-red-600/30 text-red-400 border border-red-500/30 px-1.5 py-0.2 rounded uppercase font-semibold">VERIFIED</span>
+                    </h1>
+                    <p class="text-[11px] text-red-400 font-medium">Diesel Supply & Logistics Karachi (Web Portal)</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="openCompanyProfileModal()" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium px-3.5 py-2 rounded-full border border-slate-700 flex items-center gap-1.5 transition active:scale-95 shadow">
+                    <i class="fa-solid fa-building text-red-500"></i> Company Profile
+                </button>
+                <button type="button" onclick="openAdminLogin()" id="adminNavBtn" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium px-3.5 py-2 rounded-full border border-slate-700 flex items-center gap-1.5 transition active:scale-95 shadow">
+                    <i class="fa-solid fa-lock text-red-500"></i> Admin Portal
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Web Application Container (Responsive Grid: Customer view vs Admin view) -->
+    <main class="max-w-7xl mx-auto w-full p-4 md:p-6 flex-grow space-y-6">
+
+        <!-- 1. CUSTOMER ORDER VIEW -->
+        <div id="customerView" class="space-y-6">
+            
+            <!-- Direct Order Header Card -->
+            <div id="param_cust_headerBanner" class="bg-gradient-to-r from-red-950/40 via-slate-900 to-slate-900 p-6 rounded-2xl border border-red-900/30 flex flex-col md:flex-row items-center justify-between shadow-xl gap-4">
+                <div>
+                    <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Direct Order Portal</p>
+                    <h2 class="text-2xl font-bold text-white mt-1 tracking-tight">Book Diesel Delivery in Karachi</h2>
+                    <p class="text-xs text-slate-400 mt-1">World class quality high speed diesel supply for industrial, commercial & retail units.</p>
+                </div>
+                <div class="bg-red-950/60 border border-red-500/30 px-5 py-3 rounded-xl text-center shadow-inner flex-shrink-0">
+                    <p class="text-[11px] text-slate-300 uppercase tracking-wider font-semibold">Live Diesel Rate</p>
+                    <p id="displayRate" class="text-2xl font-black text-red-400 mt-0.5">Rs. 341<span class="text-xs font-normal text-slate-400">/L</span></p>
+                    <p id="fuelRateSyncStatus" class="text-[10px] text-emerald-400 font-medium mt-0.5">Auto-Sync Active</p>
+                </div>
+            </div>
+
+            <!-- Web Desktop Two-Column Layout for Customer Portal -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Left Column: Booking Form (2 Spans on Desktop) -->
+                <div class="lg:col-span-2 bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-gas-pump text-red-500"></i> Diesel Booking Form
+                        </h3>
+                        <button type="button" id="customerReOrderBtn" onclick="rebookLastCustomerOrder()" class="hidden bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-right"></i> <span id="customerReOrderLabel">Re-Book Last Order</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div id="param_cust_quantitySection">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Required Quantity (Liters)</label>
+                            <div class="relative">
+                                <input type="number" id="literInput" value="500" oninput="calculateTotal()" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-3 px-3 pl-10 text-white font-bold text-lg focus:outline-none focus:border-red-500 transition-colors">
+                                <i class="fa-solid fa-gas-pump absolute left-3.5 top-4 text-slate-500"></i>
+                            </div>
+                            <div class="grid grid-cols-5 gap-2 mt-2">
+                                <button type="button" onclick="setLiters(200)" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 py-2 rounded-lg border border-slate-700 text-center font-medium transition active:scale-95">200 L</button>
+                                <button type="button" onclick="setLiters(500)" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 py-2 rounded-lg border border-slate-700 text-center font-medium transition active:scale-95">500 L</button>
+                                <button type="button" onclick="setLiters(1000)" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 py-2 rounded-lg border border-slate-700 text-center font-medium transition active:scale-95">1000 L</button>
+                                <button type="button" onclick="setLiters(2000)" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 py-2 rounded-lg border border-slate-700 text-center font-medium transition active:scale-95">2000 L</button>
+                                <button type="button" onclick="setLiters(5000)" class="bg-slate-800 hover:bg-slate-700 text-xs text-red-400 py-2 rounded-lg border border-slate-700 text-center font-bold transition active:scale-95">5000 L</button>
+                            </div>
+                        </div>
+
+                        <div id="param_cust_deliveryDate">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Required Delivery Date</label>
+                            <div class="relative">
+                                <input type="date" id="deliveryDateInput" class="w-full bg-slate-950 border border-slate-700 rounded-xl py-3 px-3 text-slate-200 text-sm focus:outline-none focus:border-red-500 transition-colors">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MANUAL DELIVERY LOCATION ONLY -->
+                    <div id="param_cust_locationInput">
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Delivery Location (Manual Selection / Address)</label>
+                        <select id="locationSelect" onchange="onLocationDropdownChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-slate-200 text-xs focus:outline-none focus:border-red-500 transition-colors mb-2">
+                            <option value="SITE Industrial Area">SITE Industrial Area</option>
+                            <option value="Korangi Industrial Area">Korangi Industrial Area</option>
+                            <option value="Landhi Industrial Zone">Landhi Industrial Zone</option>
+                            <option value="FB Area Industrial Zone">FB Area Industrial Zone</option>
+                            <option value="Port Qasim / Bin Qasim">Port Qasim / Bin Qasim</option>
+                            <option value="Hawkesbay Industrial Estate">Hawkesbay Industrial Estate</option>
+                            <option value="Other">Other (Type Manual Location)</option>
+                        </select>
+                        <input type="text" id="customLocationInput" placeholder="Type manual area, factory, or street address in Karachi..." class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-red-500 transition-colors">
+                    </div>
+
+                    <div id="param_cust_detailsInputs" class="grid grid-cols-1 md:grid-cols-3 gap-3 border-t border-slate-800 pt-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Company / Customer Name</label>
+                            <input type="text" id="custName" oninput="onCustomerNameInput()" placeholder="e.g. Al-Madina Textiles" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-red-500 transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Phone Number</label>
+                            <input type="tel" id="custPhone" placeholder="0300-1234567" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-red-500 transition-colors">
+                        </div>
+                        <div id="imageUploadContainer">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Company Logo <span class="text-slate-500 font-normal">(Optional)</span></label>
+                            <input type="file" id="custImage" accept="image/*" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-[10px] file:font-semibold file:bg-red-600 file:text-white hover:file:bg-red-700 transition">
+                        </div>
+                    </div>
+
+                    <div id="param_cust_paymentSelection" class="space-y-3 border-t border-slate-800 pt-4">
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Payment Method & Account Type</label>
+                        <div class="bg-slate-950 p-1.5 rounded-xl border border-slate-800 grid grid-cols-4 gap-1 mb-2">
+                            <button type="button" onclick="switchCustomerPayTab('cod')" id="custTabBtn_cod" class="py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition">1. COD</button>
+                            <button type="button" onclick="switchCustomerPayTab('cheque')" id="custTabBtn_cheque" class="py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">2. Cheque</button>
+                            <button type="button" onclick="switchCustomerPayTab('loan')" id="custTabBtn_loan" class="py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">3. Loan</button>
+                            <button type="button" onclick="switchCustomerPayTab('credit')" id="custTabBtn_credit" class="py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">4. Credit</button>
+                        </div>
+
+                        <div id="custPayTab_cod" class="cust-pay-content space-y-2">
+                            <select id="paymentMode" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-slate-200 text-sm focus:outline-none focus:border-red-500 transition-colors">
+                                <option>Cash on Delivery (COD)</option>
+                                <option>Bank Transfer</option>
+                                <option>JazzCash</option>
+                                <option>EasyPaisa</option>
+                                <option>Raast Transfer</option>
+                            </select>
+                        </div>
+
+                        <div id="custPayTab_cheque" class="cust-pay-content space-y-2 hidden">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" id="custChequeAmount" placeholder="Cheque Amount (Rs)" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-red-500">
+                                <input type="date" id="custChequeDate" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-red-500">
+                            </div>
+                        </div>
+
+                        <div id="custPayTab_loan" class="cust-pay-content space-y-2 hidden">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" id="custLoanAmount" placeholder="Installment Amount (Rs)" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-red-500">
+                                <input type="date" id="custLoanDate" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-red-500">
+                            </div>
+                        </div>
+
+                        <div id="custPayTab_credit" class="cust-pay-content space-y-2 hidden">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" id="custCreditAmount" placeholder="Credit Payment (Rs)" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-red-500">
+                                <input type="date" id="custCreditDate" class="bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-red-500">
+                            </div>
+                        </div>
+
+                        <div id="customerActivePaymentAccounts" class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2.5 mt-3">
+                            <p class="text-xs font-bold text-red-400 uppercase tracking-wider"><i class="fa-solid fa-shield-halved mr-1"></i> Official Company Payment Accounts</p>
+                            <div id="customerAccountsList" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs"></div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-400">Estimated Total Amount</p>
+                            <p id="totalPrice" class="text-2xl font-black text-red-500">Rs. 170,500</p>
+                        </div>
+                        <button type="button" id="param_cust_bookBtn" onclick="placeOrder()" class="bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-8 py-3.5 rounded-xl shadow-xl shadow-red-900/40 flex items-center gap-2.5 transition active:scale-95">
+                            <i class="fa-solid fa-paper-plane"></i> Book Order Now
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Ledger, Sound Settings & My Bookings -->
+                <div class="space-y-6">
+                    
+                    <!-- CUSTOMER FCM RINGTONE & SOUND ALERT CARD -->
+                    <div id="param_cust_soundSettings" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                                <i class="fa-solid fa-music text-red-500"></i> FCM Ringtone & Alerts
+                            </h3>
+                            <button type="button" id="custPushEnableBtn" onclick="requestFcmPushToken('customer')" class="bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-[10px] font-bold px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                                <i class="fa-solid fa-bell"></i> <span id="custPushStatusBadge">Enable Push</span>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Browser push permission enable karein aur customized notification sound set karein.</p>
+                        
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2.5 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-white">Notification Alert</span>
+                                <input type="checkbox" id="cust_sound_toggle" onchange="saveCustomerSoundSettings()" class="w-4 h-4 accent-red-600 cursor-pointer" checked>
+                            </div>
+
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-300 mb-1">Choose Custom Sound</label>
+                                <input type="file" id="custCustomAudioFile" accept="audio/*" onchange="handleCustomerCustomAudioUpload(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-red-600 file:text-white">
+                            </div>
+
+                            <div class="flex gap-2 items-center pt-1">
+                                <select id="custPresetSoundSelect" onchange="saveCustomerSoundSettings()" class="w-2/3 bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-xs focus:outline-none">
+                                    <option value="default">WhatsApp Chime</option>
+                                    <option value="bell">Classic Bell</option>
+                                    <option value="siren">Loud Siren</option>
+                                    <option value="beep">Digital Beep</option>
+                                </select>
+                                <button type="button" onclick="testNotificationSound('customer')" class="w-1/3 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2 rounded-lg border border-slate-700 transition text-[11px] flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-volume-high text-red-500"></i> Test
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Account Ledger -->
+                    <div id="param_cust_accountLedger" class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span class="text-xs font-bold text-slate-200"><i class="fa-solid fa-wallet text-red-500 mr-1"></i> My Account Ledger</span>
+                            <span class="text-[10px] bg-slate-800 text-slate-400 px-2.5 py-0.5 rounded-full font-semibold">Karachi Client</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <p class="text-[10px] text-slate-400">Total Outstanding</p>
+                                <p id="custOutstanding" class="text-base font-black text-red-500 mt-0.5">Rs. 0</p>
+                            </div>
+                            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <p class="text-[10px] text-slate-400">Last Status / Paid</p>
+                                <p id="custLastStatus" class="text-xs font-bold text-emerald-400 mt-1">No Dues / Paid</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer My Bookings Section -->
+                    <div id="param_cust_myBookings" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3 shadow-xl">
+                        <h3 class="text-sm font-bold text-white flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span>My Bookings & Status</span>
+                            <span class="text-[10px] font-normal text-slate-400">Invoice / Cancel / Sign</span>
+                        </h3>
+                        <div id="customerMyOrdersList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                            <p class="text-xs text-slate-500 text-center py-4">Enter your company name above to view your bookings.</p>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- 2. SUPPLIER / ADMIN DASHBOARD VIEW -->
+        <div id="supplierView" class="space-y-6 hidden">
+            
+            <!-- FIXED TOP BAR: SUPPLIER CONTROL PANEL & WEB DASHBOARD -->
+            <div id="adminFixedTopBar" class="flex items-center justify-between bg-slate-900 p-4 rounded-2xl border border-slate-800 shadow-xl">
+                <div class="flex items-center space-x-3">
+                    <button type="button" onclick="openSettingsParametersModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 w-10 h-10 rounded-xl border border-slate-700 flex items-center justify-center shadow transition active:scale-95" title="Dashboard Parameters">
+                        <i class="fa-solid fa-bars text-red-500 text-base"></i>
+                    </button>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Supplier Control Panel & Web Dashboard</h3>
+                        <p class="text-xs text-red-400 font-medium">Welcome, Admin (Xperts Trading Headquarters)</p>
+                    </div>
+                </div>
+                <button type="button" onclick="logoutAdmin()" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 px-4 py-2 rounded-xl border border-slate-700 transition active:scale-95 font-semibold">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout Admin
+                </button>
+            </div>
+
+            <!-- Admin Grid Layout on Desktop -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                
+                <!-- Left Column: Controls & Financials (2 Spans) -->
+                <div id="adminLeftColumn" class="lg:col-span-2 space-y-6">
+                    
+                    <!-- Summary Stats Cards -->
+                    <div id="param_admin_summaryStats" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Total Active Bookings</p>
+                                <p id="totalOrdersCount" class="text-3xl font-black text-white mt-1">0</p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-red-600/20 text-red-500 flex items-center justify-center text-xl border border-red-500/30">
+                                <i class="fa-solid fa-truck-fast"></i>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Live System Sync</p>
+                                <p class="text-3xl font-black text-emerald-500 mt-1">Online <span class="text-xs text-slate-400 font-normal">Firebase</span></p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-emerald-600/20 text-emerald-500 flex items-center justify-center text-xl border border-emerald-500/30">
+                                <i class="fa-solid fa-wifi"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Price Customizer Card -->
+                    <div id="param_admin_priceCustomizer" class="bg-gradient-to-r from-red-950/40 via-slate-900 to-slate-900 p-5 rounded-2xl border border-red-900/40 space-y-4 shadow-xl">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <p class="text-xs text-slate-400 font-semibold">Current Fuel Rate (High Speed Diesel)</p>
+                                <p id="adminCurrentRateDisplay" class="text-2xl font-black text-white mt-0.5">Rs. 341 / Liter</p>
+                                <p id="adminFuelAutoInfo" class="text-[10px] text-emerald-400 mt-0.5">Auto-updated online (interval: 30m)</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="syncOnlineFuelPrice(true)" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold px-4 py-3 rounded-xl shadow border border-slate-700 flex items-center gap-2 transition active:scale-95">
+                                    <i class="fa-solid fa-rotate"></i> Sync Online Rate
+                                </button>
+                                <button type="button" onclick="updateFuelRate()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-5 py-3 rounded-xl shadow-lg border border-red-500/40 flex items-center gap-2 transition active:scale-95">
+                                    <i class="fa-solid fa-pen-to-square"></i> Change Fuel Rate
+                                </button>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800/80 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center text-xs">
+                            <input type="url" id="customFuelFeedUrlInput" placeholder="Optional custom JSON/API fuel feed URL (e.g. https://.../diesel-rate)" class="flex-grow bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-500">
+                            <button type="button" onclick="saveCustomFuelFeedUrl()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs transition flex-shrink-0">
+                                Save Feed URL
+                            </button>
+                        </div>
+                        <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800/80 space-y-2 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-slate-300"><i class="fa-solid fa-list text-emerald-400 mr-1"></i> Saved Fuel Feed URLs</span>
+                                <span id="savedFuelUrlsCount" class="text-[10px] text-slate-400">0 URLs</span>
+                            </div>
+                            <div id="savedFuelUrlsList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                                <p class="text-[11px] text-slate-500 text-center py-2">No saved custom feed URLs yet.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Automatic P&L Statement Generator -->
+                    <div id="param_admin_plStatement" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-file-invoice-dollar text-emerald-400"></i> Automatic P&L Statement
+                            </h3>
+                            <span class="text-[10px] bg-emerald-600/20 text-emerald-400 px-2.5 py-1 rounded-md border border-emerald-500/30 font-bold uppercase">Live Financials</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                            <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+                                <p class="text-[10px] text-slate-400">Total Revenue</p>
+                                <p id="plTotalRevenue" class="text-sm font-black text-white mt-1">Rs. 0</p>
+                            </div>
+                            <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+                                <p class="text-[10px] text-slate-400">Total Expenses</p>
+                                <p id="plTotalExpenses" class="text-sm font-black text-red-400 mt-1">Rs. 0</p>
+                            </div>
+                            <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+                                <p class="text-[10px] text-slate-400">Net Operating Margin</p>
+                                <p id="plNetMargin" class="text-sm font-black text-emerald-400 mt-1">Rs. 0</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openPLReportModal()" class="w-full bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold py-3 rounded-xl border border-slate-700 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-chart-line text-emerald-400"></i> View Detailed P&L Statement Breakdown
+                        </button>
+                    </div>
+
+                    <!-- Tanker & Transport Expense Tracker -->
+                    <div id="param_admin_expenseTracker" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-truck-monster text-amber-500"></i> Tanker & Transport Expense Tracker
+                            </h3>
+                            <span class="text-xs text-slate-400 font-medium">Logistics & Profit Layer</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs">
+                            <div>
+                                <p class="text-slate-400">Total Transport Expenses</p>
+                                <p id="totalExpenseDisplay" class="text-sm font-bold text-red-400 mt-0.5">Rs. 0</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400">Est. Net Profit (Margin)</p>
+                                <p id="netProfitDisplay" class="text-sm font-bold text-emerald-400 mt-0.5">Rs. 0</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2.5 bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs">
+                            <p class="font-bold text-slate-300">Add New Logistics Expense</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input type="text" id="expenseTankerNo" placeholder="Tanker/Driver (e.g. T-8812)" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500">
+                                <select id="expenseType" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-slate-200 focus:outline-none">
+                                    <option value="Tanker Rent">Tanker Rent</option>
+                                    <option value="Fuel / Diesel">Tanker Fuel</option>
+                                    <option value="Driver Salary/Batta">Driver Batta</option>
+                                    <option value="Toll / Misc">Toll Tax / Misc</option>
+                                </select>
+                                <select id="expenseOrderSelect" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-slate-200 focus:outline-none">
+                                    <option value="">General / All Orders</option>
+                                </select>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="number" id="expenseAmount" placeholder="Expense Amount (Rs)" class="w-2/3 bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500">
+                                <button type="button" onclick="addTransportExpense()" class="w-1/3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl px-4 py-2.5 transition active:scale-95 shadow">
+                                    + Add Expense
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="expenseListContainer" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+                            <p class="text-xs text-slate-500 text-center py-2">No expenses recorded yet.</p>
+                        </div>
+                    </div>
+
+                    <!-- Business Reports & Export Section -->
+                    <div id="param_admin_reportsExport" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-chart-pie text-red-500"></i> Business Reports & Export
+                            </h3>
+                            <span class="text-xs text-slate-400 flex items-center gap-1.5 font-semibold">
+                                <i class="fa-solid fa-sliders text-red-400"></i> PDF / CSV Ready
+                            </span>
+                        </div>
+                        
+                        <p class="text-xs text-slate-400">Generate fully customized business reports with selective filters and instant mobile/desktop download.</p>
+
+                        <button type="button" onclick="openReportCustomizerModal()" class="w-full bg-gradient-to-r from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 text-white font-bold text-xs py-3.5 px-4 rounded-xl shadow-lg shadow-red-950/50 flex items-center justify-center gap-2 transition active:scale-98 border border-red-500/30">
+                            <i class="fa-solid fa-sliders text-sm"></i> Customize & Generate Report
+                        </button>
+
+                        <div id="reportOutputContainer" class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs space-y-3 hidden">
+                            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                                <h4 id="reportTitle" class="font-bold text-white text-xs">Customized Business Report</h4>
+                                <div class="flex gap-2 items-center">
+                                    <button type="button" onclick="exportReportPDF()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow">
+                                        <i class="fa-solid fa-file-pdf"></i> PDF (TXT)
+                                    </button>
+                                    <button type="button" onclick="exportReportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow">
+                                        <i class="fa-solid fa-file-csv"></i> CSV
+                                    </button>
+                                    <button type="button" onclick="closeReportOutput()" class="text-slate-400 hover:text-white text-xs ml-2 p-1">
+                                        <i class="fa-solid fa-xmark text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="reportContent" class="space-y-2 text-slate-300 max-h-72 overflow-y-auto overflow-x-auto pr-1"></div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Right Column: Settings, Notifications & Orders Table -->
+                <div id="adminRightColumn" class="space-y-6">
+
+                    <!-- CUSTOM COMPANY LOGO BRANDING CARD -->
+                    <div id="param_admin_customLogo" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-image text-red-500"></i> Custom Company Logo
+                            </h3>
+                            <button type="button" onclick="resetCustomBrandLogo()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset Default
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Apni marzi ka logo upload karein — har device ke Splash Screen, Header aur Company Profile mein live update ho jayega.</p>
+                        <div class="flex items-center gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                            <div id="adminLogoPreviewBox" class="w-14 h-14 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center font-black text-white text-xl overflow-hidden flex-shrink-0">
+                                X
+                            </div>
+                            <div class="flex-grow space-y-1.5">
+                                <label class="block text-[10px] font-semibold text-slate-300">Upload Logo Image (PNG / JPG / WebP)</label>
+                                <input type="file" id="customBrandLogoInput" accept="image/*" onchange="handleCustomBrandLogoUpload(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CUSTOM INVOICE PAGE & PICTURE CARD -->
+                    <div id="param_admin_customInvoice" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-file-invoice text-amber-400"></i> Custom Invoice Page & Picture
+                            </h3>
+                            <button type="button" onclick="resetInvoiceCustomSettings()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Apni picture select karein aur invoice page ka layout, heading, footer note aur fields customize karein.</p>
+                        <div id="adminInvoiceStatusSummary" class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-[11px] text-slate-300 space-y-1">
+                            <p id="adminInvoiceSummaryText" class="font-semibold text-white">SUPPLY INVOICE RECEIPT</p>
+                            <p id="adminInvoicePicSummary" class="text-slate-400">Picture: None • Mode: Top Banner</p>
+                        </div>
+                        <button type="button" onclick="openInvoiceCustomizeModal()" class="w-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Customize Invoice Page & Picture
+                        </button>
+                    </div>
+
+                    <!-- CUSTOM COMPANY PROFILE EDITOR CARD -->
+                    <div id="param_admin_companyProfileEditor" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-building-user text-red-500"></i> Custom Company Profile
+                            </h3>
+                            <button type="button" onclick="resetCompanyProfileData()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Company details edit karein, multiple pictures lagayein aur PDF file attach karein — har device par live update hoga.</p>
+                        <div id="adminProfileStatusSummary" class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-[11px] text-slate-300 space-y-1">
+                            <p id="adminProfileSummaryText" class="font-semibold text-white">Xperts Trading Karachi</p>
+                            <p id="adminProfileMediaSummary" class="text-slate-400">Photos: 0 • PDF: None</p>
+                        </div>
+                        <button type="button" onclick="openEditCompanyProfileModal()" class="w-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit Profile, Photos & PDF
+                        </button>
+                    </div>
+                    
+                    <!-- OPTION 1: FCM RINGTONE & NOTIFICATION SOUND ALERT TAB -->
+                    <div id="param_admin_fcmSoundNotif" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-bell-ring text-red-500"></i> FCM Ringtone & Alert Settings
+                            </h3>
+                            <button type="button" onclick="toggleFcmNotificationSection()" class="bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 px-3 py-1 rounded-lg border border-slate-700 flex items-center gap-1 transition">
+                                <span id="fcmToggleLabel">Configure</span> <i id="fcmToggleIcon" class="fa-solid fa-chevron-down text-[10px]"></i>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Manage admin & customer push notifications, FCM device token, and custom alert ringtones.</p>
+                        
+                        <div id="fcmNotificationContent" class="space-y-3 pt-1">
+
+                            <!-- REAL FCM WEB PUSH REGISTRATION & TOKEN PANEL -->
+                            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2.5 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-xs font-bold text-white flex items-center gap-1.5">
+                                            <i class="fa-solid fa-fire text-amber-500"></i> Firebase Cloud Messaging (FCM)
+                                        </p>
+                                        <p id="fcmPermissionStatusText" class="text-[10px] text-slate-400 mt-0.5">Permission: Checking...</p>
+                                    </div>
+                                    <button type="button" onclick="requestAdminFCMToken()" class="bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1">
+                                        <i class="fa-solid fa-key"></i> Enable & Get Token
+                                    </button>
+                                </div>
+
+                                <!-- Device-Specific Admin Push Notification Toggle (Default OFF on all devices, Always ON on checked device) -->
+                                <div class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800">
+                                    <div>
+                                        <p class="text-[11px] font-bold text-white">Admin Push Notification (This Device Only)</p>
+                                        <p id="adminDevicePushStateText" class="text-[10px] text-slate-400">Default: Disabled on all devices • Always enabled if checked on this device</p>
+                                    </div>
+                                    <input type="checkbox" id="toggle_admin_device_push_fcm" onchange="handleAdminDevicePushToggle(this)" class="w-4 h-4 accent-red-600 cursor-pointer">
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="block text-[10px] font-semibold text-slate-300">Web Push VAPID Key (from Firebase Console &gt; Cloud Messaging)</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="fcmVapidKeyInput" placeholder="Paste Public Web Push VAPID Key..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-red-500">
+                                        <button type="button" onclick="saveFcmVapidKey()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-[10px] flex-shrink-0">Save</button>
+                                    </div>
+                                </div>
+
+                                <div id="fcmTokenBox" class="hidden space-y-1 pt-1 border-t border-slate-800/80">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-semibold text-emerald-400">Active FCM Registration Token:</span>
+                                        <button type="button" onclick="copyAdminFcmToken()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-0.5 rounded border border-slate-700">
+                                            <i class="fa-regular fa-copy mr-1"></i> Copy
+                                        </button>
+                                    </div>
+                                    <input type="text" id="adminFcmTokenDisplay" readonly class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-[10px] font-mono text-slate-300 select-all">
+                                </div>
+                            </div>
+                            
+                            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-xs font-bold text-white">Master Notification Ringtone</p>
+                                        <p class="text-[10px] text-slate-400">Play tone on real-time event updates</p>
+                                    </div>
+                                    <input type="checkbox" id="toggle_master_sound" onchange="saveFcmNotificationSettings()" class="w-4 h-4 accent-red-600 cursor-pointer" checked>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-slate-300 mb-1">Choose Custom Sound File</label>
+                                    <input type="file" id="adminCustomAudioFile" accept="audio/*" onchange="handleAdminCustomAudioUpload(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-red-600 file:text-white">
+                                </div>
+
+                                <div class="flex gap-2 items-center pt-1">
+                                    <select id="adminPresetSoundSelect" onchange="saveFcmNotificationSettings()" class="w-2/3 bg-slate-900 border border-slate-700 rounded-lg p-2 text-white text-xs focus:outline-none">
+                                        <option value="default">WhatsApp Chime</option>
+                                        <option value="bell">Classic Bell</option>
+                                        <option value="siren">Loud Siren</option>
+                                        <option value="beep">Digital Beep</option>
+                                    </select>
+                                    <button type="button" onclick="testNotificationSound('admin')" class="w-1/3 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 rounded-lg border border-slate-700 transition flex items-center justify-center gap-1">
+                                        <i class="fa-solid fa-volume-high text-red-500"></i> Test
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Admin Receiving Notifications -->
+                            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2.5">
+                                <p class="text-xs font-bold text-red-400 uppercase tracking-wider"><i class="fa-solid fa-user-shield mr-1"></i> Admin Receiving Alerts</p>
+                                
+                                <div class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs">
+                                    <span class="text-white font-medium">Booking Notification</span>
+                                    <input type="checkbox" id="toggle_admin_notif_booking" onchange="saveFcmNotificationSettings()" class="w-4 h-4 accent-red-600 cursor-pointer" checked>
+                                </div>
+                                <div class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs">
+                                    <span class="text-white font-medium">Cancel Notification</span>
+                                    <input type="checkbox" id="toggle_admin_notif_cancel" onchange="saveFcmNotificationSettings()" class="w-4 h-4 accent-red-600 cursor-pointer" checked>
+                                </div>
+                                <div class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs">
+                                    <span class="text-white font-medium">Material Received Sign</span>
+                                    <input type="checkbox" id="toggle_admin_notif_received" onchange="saveFcmNotificationSettings()" class="w-4 h-4 accent-red-600 cursor-pointer" checked>
+                                </div>
+                                <div class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800 text-xs">
+                                    <span class="text-white font-medium">Payment Notification</span>
+                                    <input type="checkbox" id="toggle_admin_notif_payment" onchange="saveFcmNotificationSettings()" class="w-4 h-4 accent-red-600 cursor-pointer" checked>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- ADMIN WHATSAPP NOTIFICATION SETTINGS + CUSTOM MESSAGE TEMPLATE -->
+                    <div id="param_admin_whatsappSettings" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-brands fa-whatsapp text-emerald-400"></i> Admin WhatsApp Auto-Alerts
+                            </h3>
+                            <button type="button" onclick="resetWhatsAppMessageTemplate()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700 transition">
+                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset Msg
+                            </button>
+                        </div>
+                        <div class="space-y-2.5 text-xs">
+                            <div>
+                                <label class="block text-slate-300 mb-1 font-semibold">Admin WhatsApp Number</label>
+                                <input type="text" id="adminWhatsAppInput" placeholder="923001234567" oninput="saveAdminWhatsAppSettings()" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white text-xs focus:outline-none focus:border-red-500">
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <div>
+                                    <p class="font-bold text-white">WhatsApp Auto-Trigger</p>
+                                    <p class="text-[10px] text-slate-400">Open WhatsApp on new order booking</p>
+                                </div>
+                                <input type="checkbox" id="whatsappToggle" onchange="saveAdminWhatsAppSettings()" class="w-4 h-4 accent-emerald-600 cursor-pointer" checked>
+                            </div>
+                            <div class="space-y-1.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <label class="block text-slate-300 font-semibold">Custom WhatsApp Order Message</label>
+                                <textarea id="adminWhatsAppTemplateInput" rows="6" oninput="saveWhatsAppMessageTemplate()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white text-[11px] leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+                                <p class="text-[10px] text-slate-400 leading-relaxed">
+                                    Tags: <span class="text-emerald-400 font-mono">{customer}</span>, <span class="text-emerald-400 font-mono">{phone}</span>, <span class="text-emerald-400 font-mono">{liters}</span>, <span class="text-emerald-400 font-mono">{location}</span>, <span class="text-emerald-400 font-mono">{total}</span>, <span class="text-emerald-400 font-mono">{payment}</span>, <span class="text-emerald-400 font-mono">{date}</span>, <span class="text-emerald-400 font-mono">{do}</span>, <span class="text-emerald-400 font-mono">{invoice}</span>, <span class="text-emerald-400 font-mono">{status}</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ADMIN CUSTOM PIN -->
+                    <div id="param_admin_customPin" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3 shadow-xl">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+                            <i class="fa-solid fa-key text-red-500"></i> Admin Security & Custom PIN
+                        </h3>
+                        <div class="space-y-2.5 text-xs">
+                            <label class="block text-slate-300 font-semibold">Set Permanent Admin PIN</label>
+                            <div class="flex gap-2">
+                                <input type="password" id="customAdminPinInput" placeholder="Leave empty for dynamic PIN" class="w-2/3 bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white text-xs focus:outline-none">
+                                <button type="button" onclick="saveCustomAdminPin()" class="w-1/3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow transition">Save PIN</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Payment Methods Configuration Card -->
+                    <div id="param_admin_paymentMethods" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-3 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-money-check-dollar text-emerald-400"></i> Company Payment Methods
+                            </h3>
+                            <button type="button" onclick="openAdminPaymentModal()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1">
+                                <i class="fa-solid fa-pen-to-square"></i> Configure
+                            </button>
+                        </div>
+                        <div id="adminPaymentSummaryPreview" class="grid grid-cols-2 gap-2 text-xs pt-1"></div>
+                    </div>
+
+                    <!-- Customer Orders Table Section -->
+                    <div id="param_admin_customerOrders" class="bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 shadow-xl">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="text-sm font-bold text-white">Customer Booking Details</h3>
+                            <p class="text-[10px] text-slate-400">Tap customer for profile & dispatch</p>
+                        </div>
+
+                        <div class="space-y-2 text-xs">
+                            <div class="relative">
+                                <input type="text" id="adminOrderSearchInput" oninput="renderAdminOrdersList(allOrdersCache)" placeholder="Search customer, D/O #, Invoice #, or location..." class="w-full bg-slate-950 border border-slate-700 rounded-xl py-2.5 px-3 pl-9 text-xs text-white focus:outline-none focus:border-red-500">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-500 text-xs"></i>
+                            </div>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <button type="button" onclick="setAdminOrderQuickFilter('all')" id="quickFilter_all" class="py-1.5 rounded-lg text-[10px] font-bold bg-slate-800 text-white border border-slate-700">All</button>
+                                <button type="button" onclick="setAdminOrderQuickFilter('pending_do')" id="quickFilter_pending_do" class="py-1.5 rounded-lg text-[10px] font-semibold bg-slate-950 text-slate-400 border border-slate-800">No D/O</button>
+                                <button type="button" onclick="setAdminOrderQuickFilter('on_the_way')" id="quickFilter_on_the_way" class="py-1.5 rounded-lg text-[10px] font-semibold bg-slate-950 text-slate-400 border border-slate-800">On Way</button>
+                                <button type="button" onclick="setAdminOrderQuickFilter('unpaid')" id="quickFilter_unpaid" class="py-1.5 rounded-lg text-[10px] font-semibold bg-slate-950 text-slate-400 border border-slate-800">Unpaid</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950 p-1 rounded-xl border border-slate-800 grid grid-cols-3 gap-1">
+                            <button type="button" onclick="switchAdminOrderTab('active')" id="adminTab_active" class="py-2 text-xs font-bold rounded-lg bg-red-600 text-white transition flex items-center justify-center gap-1">
+                                Active <span id="cntActive" class="text-[10px] bg-black/40 px-2 py-0.5 rounded-full">0</span>
+                            </button>
+                            <button type="button" onclick="switchAdminOrderTab('delivered')" id="adminTab_delivered" class="py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition flex items-center justify-center gap-1">
+                                Delivered <span id="cntDelivered" class="text-[10px] bg-slate-800 px-2 py-0.5 rounded-full">0</span>
+                            </button>
+                            <button type="button" onclick="switchAdminOrderTab('cancelled')" id="adminTab_cancelled" class="py-2 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition flex items-center justify-center gap-1">
+                                Cancelled <span id="cntCancelled" class="text-[10px] bg-slate-800 px-2 py-0.5 rounded-full">0</span>
+                            </button>
+                        </div>
+
+                        <div id="ordersList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                            <p class="text-xs text-slate-500 text-center py-6">Loading bookings...</p>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- MODALS -->
+
+    <!-- CUSTOM INVOICE PAGE & PICTURE MODAL -->
+    <div id="invoiceCustomizeModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white"><i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-2"></i> Customize Invoice Page & Picture</h3>
+                    <p class="text-xs text-slate-400">Select picture, layout mode, heading, footer note & fields</p>
+                </div>
+                <button type="button" onclick="closeInvoiceCustomizeModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-slate-300 font-semibold"><i class="fa-solid fa-image text-amber-400 mr-1"></i> Select Invoice Picture</label>
+                        <button type="button" onclick="removeDraftInvoicePicture()" class="text-[10px] bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white px-2 py-1 rounded border border-slate-700 transition">Remove Pic</button>
+                    </div>
+                    <input type="file" id="invoiceCustomBgInput" accept="image/*" onchange="handleInvoicePictureUpload(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-amber-600 file:text-white hover:file:bg-amber-700">
+                    <div id="draftInvoicePicPreviewWrap" class="hidden bg-slate-900 p-2 rounded-xl border border-slate-800 flex items-center gap-3">
+                        <img id="draftInvoicePicPreview" src="" alt="Invoice Picture Preview" class="w-16 h-16 object-cover rounded-lg border border-slate-700 flex-shrink-0">
+                        <div class="text-[11px] text-slate-300">
+                            <p class="font-bold text-white">Selected Picture Ready</p>
+                            <p class="text-slate-400 text-[10px]">Yeh picture invoice, print aur PDF bill dono mein aayegi.</p>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-slate-300 font-semibold mb-1">Picture Display Style</label>
+                        <select id="inv_edit_picMode" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500">
+                            <option value="banner">Top Banner Strip</option>
+                            <option value="watermark">Page Watermark Background</option>
+                            <option value="stamp">Corner Stamp / Seal</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-300 font-semibold mb-1">Invoice Heading Title</label>
+                    <input type="text" id="inv_edit_heading" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-slate-300 font-semibold mb-1">Footer Note / Terms</label>
+                    <textarea id="inv_edit_footerNote" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-amber-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Show D/O #</span>
+                        <input type="checkbox" id="inv_toggle_do" class="w-4 h-4 accent-amber-500" checked>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Payment & Balance</span>
+                        <input type="checkbox" id="inv_toggle_payment" class="w-4 h-4 accent-amber-500" checked>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Delivery Status</span>
+                        <input type="checkbox" id="inv_toggle_status" class="w-4 h-4 accent-amber-500" checked>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Signature Proof</span>
+                        <input type="checkbox" id="inv_toggle_signature" class="w-4 h-4 accent-amber-500" checked>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeInvoiceCustomizeModal()" class="w-1/3 bg-slate-800 text-slate-300 text-xs font-semibold py-3 rounded-xl">Cancel</button>
+                <button type="button" onclick="saveInvoiceCustomSettings()" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Custom Invoice
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INVOICE RECEIPT MODAL -->
+    <div id="invoiceReceiptModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div id="invModalLogoBox" class="w-10 h-10 bg-gradient-to-br from-red-600 to-red-800 rounded-xl flex items-center justify-center font-black text-white text-lg overflow-hidden flex-shrink-0">X</div>
+                    <div>
+                        <h3 id="invModalCompanyTitle" class="text-base font-bold text-white">Xperts Trading Karachi</h3>
+                        <p id="invModalSubtitleLabel" class="text-[11px] text-red-400 font-semibold">SUPPLY INVOICE RECEIPT</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInvoiceModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="invoiceReceiptBody" class="relative overflow-hidden bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 text-xs text-slate-300"></div>
+
+            <div id="invoicePrintActions" class="space-y-2 pt-1">
+                <div class="flex gap-2">
+                    <button type="button" onclick="printInvoiceReceipt()" class="w-1/2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-print"></i> Print Invoice
+                    </button>
+                    <button type="button" onclick="downloadInvoiceReceipt()" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-pdf"></i> Download PDF
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="shareInvoiceOnWhatsApp()" class="w-1/2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold py-2.5 rounded-xl shadow flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-sm"></i> Send WhatsApp
+                    </button>
+                    <button type="button" onclick="shareInvoiceOnEmail()" class="w-1/2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 rounded-xl shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-envelope"></i> Send Email
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT COMPANY PROFILE MODAL (TEXT, MULTIPLE PICS & PDF) -->
+    <div id="editCompanyProfileModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white"><i class="fa-solid fa-building-user text-red-500 mr-2"></i> Edit Company Profile</h3>
+                    <p class="text-xs text-slate-400">Customize details, upload multiple pictures & attach PDF</p>
+                </div>
+                <button type="button" onclick="closeEditCompanyProfileModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-300 font-semibold mb-1">Company Title</label>
+                        <input type="text" id="edit_prof_title" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-300 font-semibold mb-1">Subtitle / Tagline</label>
+                        <input type="text" id="edit_prof_subtitle" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-300 font-semibold mb-1">Introduction</label>
+                    <textarea id="edit_prof_intro" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-slate-300 font-semibold mb-1">Our Vision</label>
+                    <textarea id="edit_prof_vision" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-300 font-semibold mb-1">Contact Person</label>
+                        <input type="text" id="edit_prof_person" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-300 font-semibold mb-1">Phone</label>
+                        <input type="text" id="edit_prof_phone" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-300 font-semibold mb-1">Email</label>
+                        <input type="text" id="edit_prof_email" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-300 font-semibold mb-1">Address</label>
+                        <input type="text" id="edit_prof_address" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white focus:outline-none focus:border-red-500">
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-slate-300 font-semibold"><i class="fa-solid fa-images text-red-500 mr-1"></i> Company Pictures (Multiple Allowed)</label>
+                        <span id="editProfilePhotoCount" class="text-[10px] text-slate-400">0 photos</span>
+                    </div>
+                    <input type="file" id="edit_prof_photosInput" accept="image/*" multiple onchange="handleProfilePhotosUpload(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700">
+                    <div id="editProfilePhotosPreview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
+                </div>
+
+                <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                    <label class="block text-slate-300 font-semibold"><i class="fa-solid fa-file-pdf text-red-500 mr-1"></i> Company Profile / Brochure PDF (Max ~2.6 MB)</label>
+                    <input type="file" id="edit_prof_pdfInput" accept="application/pdf,.pdf" onchange="handleProfilePdfUpload(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-red-600 file:text-white hover:file:bg-red-700">
+                    <div id="editProfilePdfBadge" class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800 hidden">
+                        <span id="editProfilePdfName" class="text-xs text-emerald-400 font-semibold truncate">document.pdf</span>
+                        <button type="button" onclick="removeProfilePdfAttachment()" class="text-[10px] bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white px-2 py-1 rounded border border-red-500/30 transition ml-2">Remove PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeEditCompanyProfileModal()" class="w-1/3 bg-slate-800 text-slate-300 text-xs font-semibold py-3 rounded-xl">Cancel</button>
+                <button type="button" onclick="saveCompanyProfileChanges()" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Profile to All Devices
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUSINESS REPORT CUSTOMIZER MODAL -->
+    <div id="reportCustomizerModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-base font-bold text-white"><i class="fa-solid fa-sliders text-red-500 mr-2"></i> Report Builder & Export</h3>
+                    <p class="text-xs text-slate-400">Search customer & select report options</p>
+                </div>
+                <button type="button" onclick="closeReportCustomizerModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-semibold text-slate-300">Search Customer Name / Phone Number</label>
+                <div class="relative">
+                    <input type="text" id="reportSearchInput" placeholder="Type customer name or number (leave empty for all)..." class="w-full bg-slate-950 border border-slate-700 rounded-xl py-3 px-3 pl-9 text-xs text-white focus:outline-none focus:border-red-500 transition">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-500 text-xs"></i>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <p class="text-xs font-bold text-red-400 uppercase tracking-wider">Report Options & Toggles</p>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Customer</span> <input type="checkbox" id="rep_toggle_customer" checked class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Material</span> <input type="checkbox" id="rep_toggle_material" checked class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Quantity (Liters)</span> <input type="checkbox" id="rep_toggle_liters" checked class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Diesel Price</span> <input type="checkbox" id="rep_toggle_dieselPrice" checked class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Total Amount</span> <input type="checkbox" id="rep_toggle_totalAmount" checked class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Date</span> <input type="checkbox" id="rep_toggle_date" checked class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Time</span> <input type="checkbox" id="rep_toggle_time" checked class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Contact</span> <input type="checkbox" id="rep_toggle_contact" class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>D/O Number</span> <input type="checkbox" id="rep_toggle_do" class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Invoice Number</span> <input type="checkbox" id="rep_toggle_invoice" class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Payment Method</span> <input type="checkbox" id="rep_toggle_payMethod" class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Paid Amount</span> <input type="checkbox" id="rep_toggle_paidAmount" class="w-4 h-4 accent-red-600">
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <span>Outstanding</span> <input type="checkbox" id="rep_toggle_outstanding" class="w-4 h-4 accent-red-600">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <button type="button" onclick="processAndGenerateCustomReport()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3.5 rounded-xl shadow-lg transition active:scale-98 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-circle-check"></i> Done & Generate Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DETAILED P&L STATEMENT MODAL -->
+    <div id="plReportModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white"><i class="fa-solid fa-file-invoice-dollar text-emerald-400 mr-2"></i> P&L Statement Breakdown</h3>
+                <button type="button" onclick="closePLReportModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3 text-xs text-slate-300">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2.5">
+                    <p class="font-bold text-white border-b border-slate-800 pb-1.5 flex justify-between"><span>Total Revenue (Diesel Sales)</span> <span id="modalPlRev" class="text-white">Rs. 0</span></p>
+                    <p class="font-bold text-white border-b border-slate-800 pb-1.5 flex justify-between"><span>Total Logistics Expenses</span> <span id="modalPlExp" class="text-red-400">Rs. 0</span></p>
+                    <p class="font-bold text-white pt-1 flex justify-between text-sm"><span>Net Operating Profit</span> <span id="modalPlNet" class="text-emerald-400">Rs. 0</span></p>
+                </div>
+                <p class="text-[11px] text-slate-400">Calculated in real-time from active diesel orders and expenses logged.</p>
+            </div>
+            <button type="button" onclick="closePLReportModal()" class="w-full bg-slate-800 text-white text-xs font-semibold py-2.5 rounded-xl border border-slate-700">Close</button>
+        </div>
+    </div>
+
+    <!-- ADMIN PAYMENT METHODS MODAL -->
+    <div id="adminPaymentModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white"><i class="fa-solid fa-money-check-dollar text-emerald-400 mr-2"></i> Configure Company Payment Accounts</h3>
+                <button type="button" onclick="closeAdminPaymentModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-4 text-xs">
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex justify-between items-center"><span class="font-bold text-white">1. Bank Account (HBL / Meezan)</span><select id="pay_bank_status" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200"><option value="available">Available</option><option value="unavailable">Unavailable</option></select></div>
+                    <input type="text" id="pay_bank_acc" placeholder="Account Number" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white">
+                    <input type="text" id="pay_bank_iban" placeholder="IBAN Number" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white">
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex justify-between items-center"><span class="font-bold text-white">2. EasyPaisa</span><select id="pay_ep_status" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200"><option value="available">Available</option><option value="unavailable">Unavailable</option></select></div>
+                    <input type="text" id="pay_ep_acc" placeholder="EasyPaisa Phone" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white">
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex justify-between items-center"><span class="font-bold text-white">3. JazzCash</span><select id="pay_jc_status" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200"><option value="available">Available</option><option value="unavailable">Unavailable</option></select></div>
+                    <input type="text" id="pay_jc_acc" placeholder="JazzCash Phone" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white">
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex justify-between items-center"><span class="font-bold text-white">4. Raast ID</span><select id="pay_raast_status" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200"><option value="available">Available</option><option value="unavailable">Unavailable</option></select></div>
+                    <input type="text" id="pay_raast_acc" placeholder="Raast ID" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white">
+                </div>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeAdminPaymentModal()" class="w-1/3 bg-slate-800 text-slate-300 text-xs font-semibold py-2.5 rounded-xl">Cancel</button>
+                <button type="button" onclick="saveAdminPaymentSettings()" class="w-2/3 bg-emerald-600 text-white text-xs font-bold py-2.5 rounded-xl shadow">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS PARAMETERS MODAL -->
+    <div id="settingsParametersModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white"><i class="fa-solid fa-sliders text-red-500 mr-2"></i> Settings Parameters</h3>
+                <button type="button" onclick="closeSettingsParametersModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="bg-slate-950 p-1 rounded-xl border border-slate-800 grid grid-cols-2 gap-1">
+                <button type="button" onclick="switchParamTab('customer')" id="paramTabBtn_customer" class="py-2 text-xs font-bold rounded-lg bg-red-600 text-white">Customer Dashboard</button>
+                <button type="button" onclick="switchParamTab('admin')" id="paramTabBtn_admin" class="py-2 text-xs font-semibold rounded-lg text-slate-400">Admin Dashboard</button>
+            </div>
+            <div id="paramTabContent_customer" class="space-y-2.5 pt-1 text-xs">
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Header Banner Card</span><input type="checkbox" id="toggle_cust_headerBanner" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>FCM Sound Settings</span><input type="checkbox" id="toggle_cust_soundSettings" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Account Ledger Card</span><input type="checkbox" id="toggle_cust_accountLedger" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Quantity & Liters Buttons</span><input type="checkbox" id="toggle_cust_quantitySection" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Delivery Location Input</span><input type="checkbox" id="toggle_cust_locationInput" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Required Delivery Date</span><input type="checkbox" id="toggle_cust_deliveryDate" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Customer Details & Logo</span><input type="checkbox" id="toggle_cust_detailsInputs" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Payment Method Selection</span><input type="checkbox" id="toggle_cust_paymentSelection" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Book Order Button</span><input type="checkbox" id="toggle_cust_bookBtn" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>My Bookings List</span><input type="checkbox" id="toggle_cust_myBookings" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+            </div>
+            <div id="paramTabContent_admin" class="space-y-2.5 pt-1 text-xs hidden">
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Custom Company Logo</span><input type="checkbox" id="toggle_admin_customLogo" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Custom Invoice Page & Pic</span><input type="checkbox" id="toggle_admin_customInvoice" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Custom Company Profile</span><input type="checkbox" id="toggle_admin_companyProfileEditor" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>FCM Sound & Notif</span><input type="checkbox" id="toggle_admin_fcmSoundNotif" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>WhatsApp Settings</span><input type="checkbox" id="toggle_admin_whatsappSettings" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Custom PIN Section</span><input type="checkbox" id="toggle_admin_customPin" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Automatic P&L Statement</span><input type="checkbox" id="toggle_admin_plStatement" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Payment Methods Manager</span><input type="checkbox" id="toggle_admin_paymentMethods" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Fuel Rate Customizer</span><input type="checkbox" id="toggle_admin_priceCustomizer" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Summary Stats Cards</span><input type="checkbox" id="toggle_admin_summaryStats" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Tanker Expense Tracker</span><input type="checkbox" id="toggle_admin_expenseTracker" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Business Reports & Export</span><input type="checkbox" id="toggle_admin_reportsExport" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+                <div class="flex items-center justify-between bg-slate-950 p-3 rounded-xl border border-slate-800"><span>Customer Orders Table</span><input type="checkbox" id="toggle_admin_customerOrders" onchange="updateParameterState()" class="w-4 h-4 accent-red-600" checked></div>
+            </div>
+            <button type="button" onclick="closeSettingsParametersModal()" class="w-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 rounded-xl shadow">Save & Apply Parameters</button>
+        </div>
+    </div>
+
+    <!-- DIGITAL SIGNATURE CANVAS MODAL -->
+    <div id="signatureModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white"><i class="fa-solid fa-signature text-red-500 mr-2"></i> Delivery E-Signature Proof</h3>
+                <button type="button" onclick="closeSignatureModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-center">
+                <canvas id="signatureCanvas" class="bg-slate-900 border border-slate-700 rounded-xl w-full h-44 touch-none cursor-crosshair"></canvas>
+                <p class="text-[10px] text-slate-500 mt-1.5">Use finger or mouse to draw signature inside box</p>
+            </div>
+            <div class="flex gap-2">
+                <button type="button" onclick="clearSignatureCanvas()" class="w-1/3 bg-slate-800 text-slate-300 text-xs font-semibold py-2.5 rounded-xl">Clear Pad</button>
+                <button type="button" onclick="saveDeliverySignature()" class="w-2/3 bg-emerald-600 text-white text-xs font-bold py-2.5 rounded-xl shadow">Save & Confirm Delivery</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW SIGNATURE PROOF MODAL -->
+    <div id="viewSignModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-3 text-center shadow-2xl">
+            <h4 class="text-sm font-bold text-white"><i class="fa-solid fa-file-contract text-emerald-400 mr-1.5"></i> Receiver Signature Proof</h4>
+            <div class="bg-white p-3 rounded-xl border border-slate-700 inline-block w-full">
+                <img id="signatureProofImg" src="" class="w-full max-h-48 object-contain mx-auto">
+            </div>
+            <button type="button" onclick="document.getElementById('viewSignModal').classList.add('hidden')" class="w-full bg-slate-800 text-white text-xs font-semibold py-2.5 rounded-xl">Close</button>
+        </div>
+    </div>
+
+    <!-- CUSTOMER DETAIL & PROFILE MODAL -->
+    <div id="customerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="openCompanyProfileModal()">
+                    <div id="modalCustAvatar" class="w-12 h-12 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden text-lg shadow">👤</div>
+                    <div>
+                        <h3 id="modalCustName" class="text-base font-bold text-white hover:text-red-400 transition">Customer Name</h3>
+                        <p id="modalCustPhone" class="text-xs text-slate-400">0300-0000000</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="param_admin_whatsappBtn">
+                <button type="button" onclick="sendDirectWhatsAppToCustomer()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl shadow flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-sm"></i> Send Order Update via WhatsApp
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <p class="text-slate-400">Total Bookings</p>
+                    <p id="modalTotalOrders" class="text-sm font-bold text-white">0</p>
+                </div>
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <p class="text-slate-400">Total Outstanding</p>
+                    <p id="modalTotalOutstanding" class="text-sm font-bold text-red-500">Rs. 0</p>
+                </div>
+            </div>
+
+            <!-- Per-Order Profit & Payment Recovery Box -->
+            <div id="selectedOrderFinanceBox" class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2.5 text-xs">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-1.5">
+                    <span class="font-bold text-white">Order Profit & Balance</span>
+                    <span id="orderDueBadge" class="text-[11px] font-bold text-red-400">Due: Rs. 0</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center text-[10px]">
+                    <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+                        <p class="text-slate-400">Order Bill</p>
+                        <p id="orderFinanceBill" class="font-bold text-white mt-0.5">Rs. 0</p>
+                    </div>
+                    <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+                        <p class="text-slate-400">Tanker Exp</p>
+                        <p id="orderFinanceExp" class="font-bold text-amber-400 mt-0.5">Rs. 0</p>
+                    </div>
+                    <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+                        <p class="text-slate-400">Order Net</p>
+                        <p id="orderFinanceProfit" class="font-bold text-emerald-400 mt-0.5">Rs. 0</p>
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <input type="number" id="orderPaymentRecoveryInput" placeholder="Received Amt (Rs)" class="w-1/2 bg-slate-900 border border-slate-700 rounded-xl p-2 text-white focus:outline-none focus:border-emerald-500">
+                    <button type="button" onclick="recordOrderPaymentRecovery()" class="w-1/4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl px-2 py-2">Pay</button>
+                    <button type="button" onclick="sendPaymentDueReminderWhatsApp()" class="w-1/4 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl px-2 py-2" title="WhatsApp Payment Reminder"><i class="fa-brands fa-whatsapp"></i> Due</button>
+                </div>
+            </div>
+
+            <!-- 1-BY-1 STEP-BY-STEP SPECIFIC ORDER WORKFLOW (WITH SKIP OPTION) -->
+            <div id="adminStepByStepWorkflowBox" class="bg-slate-950 p-4 rounded-xl border border-amber-500/30 space-y-3 text-xs">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                    <div>
+                        <p id="activeStepOrderBadge" class="font-bold text-amber-400 text-xs">Active Order: #...</p>
+                        <p id="stepProgressTitle" class="text-[11px] text-white font-semibold mt-0.5">Step 1 of 6: D/O Number</p>
+                    </div>
+                    <span id="stepStatusPill" class="text-[10px] bg-slate-900 text-slate-300 px-2 py-0.5 rounded-full border border-slate-700">Step 1/6</span>
+                </div>
+
+                <!-- Step Indicators Bar -->
+                <div class="grid grid-cols-6 gap-1">
+                    <button type="button" onclick="jumpToOrderStep(0)" id="stepDot_0" class="py-1 rounded text-[10px] font-bold bg-amber-600 text-white" title="1. D/O #">1</button>
+                    <button type="button" onclick="jumpToOrderStep(1)" id="stepDot_1" class="py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-400" title="2. Invoice #">2</button>
+                    <button type="button" onclick="jumpToOrderStep(2)" id="stepDot_2" class="py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-400" title="3. Tank/Transport Expense">3</button>
+                    <button type="button" onclick="jumpToOrderStep(3)" id="stepDot_3" class="py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-400" title="4. On The Way">4</button>
+                    <button type="button" onclick="jumpToOrderStep(4)" id="stepDot_4" class="py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-400" title="5. Delivered">5</button>
+                    <button type="button" onclick="jumpToOrderStep(5)" id="stepDot_5" class="py-1 rounded text-[10px] font-bold bg-slate-800 text-slate-400" title="6. Send Invoice on WhatsApp">6</button>
+                </div>
+
+                <!-- Step 1: D/O Number -->
+                <div id="workflowStepPanel_0" class="workflow-step-panel space-y-2.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                    <p class="font-semibold text-white">Step 1: Enter D/O Number for this Order</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="modalDoInput" placeholder="Enter D/O #" class="w-2/3 bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white">
+                        <button type="button" onclick="saveAdminDoNumberAndNext()" class="w-1/3 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl">Save & Next</button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Invoice Number -->
+                <div id="workflowStepPanel_1" class="workflow-step-panel hidden space-y-2.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                    <p class="font-semibold text-white">Step 2: Enter Invoice Number for this Order</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="modalInvoiceInput" placeholder="Enter Invoice #" class="w-2/3 bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white">
+                        <button type="button" onclick="saveAdminInvoiceNumberAndNext()" class="w-1/3 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl">Save & Next</button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Tank & Transport Expense for this Order -->
+                <div id="workflowStepPanel_2" class="workflow-step-panel hidden space-y-2.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                    <p class="font-semibold text-white">Step 3: Tank & Transport Expense (Specific Order)</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="stepExpenseTanker" placeholder="Tanker/Driver (e.g. T-8812)" class="bg-slate-950 border border-slate-700 rounded-xl p-2 text-white">
+                        <select id="stepExpenseType" class="bg-slate-950 border border-slate-700 rounded-xl p-2 text-slate-200">
+                            <option value="Tanker Rent">Tanker Rent</option>
+                            <option value="Fuel / Diesel">Tanker Fuel</option>
+                            <option value="Driver Salary/Batta">Driver Batta</option>
+                            <option value="Toll / Misc">Toll Tax / Misc</option>
+                        </select>
+                    </div>
+                    <div id="stepOrderExpensesSummary" class="text-[10px] text-amber-300 bg-slate-950 p-2 rounded-lg border border-slate-800">Order Expenses: Rs. 0</div>
+                    <div class="flex gap-2">
+                        <input type="number" id="stepExpenseAmount" placeholder="Expense Amount (Rs)" class="w-2/3 bg-slate-950 border border-slate-700 rounded-xl p-2 text-white">
+                        <button type="button" onclick="saveStepOrderExpenseAndNext()" class="w-1/3 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-xl">Add & Next</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: On The Way -->
+                <div id="workflowStepPanel_3" class="workflow-step-panel hidden space-y-2.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                    <p class="font-semibold text-white">Step 4: Dispatch Status — On The Way</p>
+                    <p id="step4CurrentStatusText" class="text-[11px] text-slate-400">Mark this order's tanker as On The Way.</p>
+                    <button type="button" onclick="completeStepOnTheWayAndNext()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-truck-fast"></i> Set On The Way & Next
+                    </button>
+                </div>
+
+                <!-- Step 5: Delivered -->
+                <div id="workflowStepPanel_4" class="workflow-step-panel hidden space-y-2.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                    <p class="font-semibold text-white">Step 5: Delivery Confirmation — Delivered</p>
+                    <p id="step5CurrentStatusText" class="text-[11px] text-slate-400">Mark this order as Delivered or capture receiver signature.</p>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="completeStepDeliveredAndNext(false)" class="w-1/2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl">Delivered & Next</button>
+                        <button type="button" onclick="completeStepDeliveredAndNext(true)" class="w-1/2 bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl"><i class="fa-solid fa-signature mr-1"></i> E-Sign & Next</button>
+                    </div>
+                </div>
+
+                <!-- Step 6: Send Invoice on WhatsApp -->
+                <div id="workflowStepPanel_5" class="workflow-step-panel hidden space-y-2.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                    <p class="font-semibold text-white">Step 6: Send Invoice on WhatsApp</p>
+                    <p class="text-[11px] text-slate-400">Send this specific order's invoice details directly on WhatsApp or view receipt.</p>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="sendSelectedOrderInvoiceWhatsApp()" class="w-2/3 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5">
+                            <i class="fa-brands fa-whatsapp text-sm"></i> Send Invoice on WhatsApp
+                        </button>
+                        <button type="button" onclick="openInvoiceForSelectedOrder()" class="w-1/3 bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold py-2.5 rounded-xl border border-slate-700">
+                            Invoice
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step Navigation: Prev / Skip / Next -->
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button" onclick="prevOrderWorkflowStep()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-slate-700">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Prev
+                    </button>
+                    <button type="button" onclick="skipOrderWorkflowStep()" class="bg-slate-800 hover:bg-amber-600/30 text-amber-300 hover:text-amber-200 text-[11px] font-bold px-4 py-1.5 rounded-lg border border-amber-500/30 transition">
+                        Skip Step <i class="fa-solid fa-forward-step ml-1"></i>
+                    </button>
+                    <button type="button" onclick="nextOrderWorkflowStep()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-slate-700">
+                        Next <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Direct Controls (Preserved) -->
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2.5">
+                <p class="text-xs font-semibold text-slate-300">Quick Direct Controls (Selected Order)</p>
+                <div id="adminDispatchControl" class="flex gap-2"></div>
+                <button type="button" onclick="openInvoiceForSelectedOrder()" class="w-full bg-slate-900 hover:bg-slate-800 text-emerald-400 font-bold py-2.5 rounded-xl border border-slate-700 transition flex items-center justify-center gap-2 text-xs">
+                    <i class="fa-solid fa-file-invoice"></i> View / Print Invoice Receipt
+                </button>
+            </div>
+
+            <div>
+                <p class="text-xs font-semibold text-slate-300 mb-2">Customer Multiple Orders (Tap Any Order to Open & Work 1-by-1)</p>
+                <div id="modalPaymentHistory" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+
+            <button type="button" onclick="closeModal()" class="w-full bg-slate-800 text-white text-xs font-semibold py-3 rounded-xl">Close</button>
+        </div>
+    </div>
+
+    <!-- COMPANY PROFILE MODAL -->
+    <div id="companyProfileModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl relative max-h-[85vh] overflow-y-auto">
+            <button type="button" onclick="closeCompanyProfileModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark text-sm"></i></button>
+
+            <div class="flex items-center space-x-3 border-b border-slate-800 pb-4 pr-8">
+                <div id="profileBrandLogoBox" class="w-12 h-12 bg-gradient-to-br from-red-600 to-red-800 rounded-xl flex items-center justify-center font-bold text-white text-2xl shadow-lg overflow-hidden flex-shrink-0">X</div>
+                <div>
+                    <h2 id="display_prof_title" class="text-lg font-bold text-white">Xperts Trading Karachi</h2>
+                    <p id="display_prof_subtitle" class="text-xs text-red-400 font-medium">Company Profile & Quotation</p>
+                </div>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+                <div>
+                    <h4 class="font-bold text-sm mb-1 text-red-400">Introduction</h4>
+                    <p id="display_prof_intro">M/S Xperts Trading is continuously providing best services since 10 years with an excellent record for customer satisfaction. We supply high speed diesel all over Pakistan to various industries such as Retails, Banks, Textiles, Health Institutions, Construction sites and Telecommunication sector.</p>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm mb-1 text-red-400">Our Vision</h4>
+                    <p id="display_prof_vision">To be the best source that provides creative sustainable solutions essential to industrial evolution.</p>
+                </div>
+                <div id="display_prof_gallerySection" class="space-y-2 hidden">
+                    <h4 class="font-bold text-sm text-red-400"><i class="fa-solid fa-images mr-1"></i> Company Gallery</h4>
+                    <div id="display_prof_galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                </div>
+                <div id="display_prof_pdfSection" class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2.5 hidden">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <i class="fa-solid fa-file-pdf text-red-500 text-lg flex-shrink-0"></i>
+                            <div class="min-w-0">
+                                <p class="font-bold text-white text-xs">Company Document (PDF)</p>
+                                <p id="display_prof_pdfName" class="text-[11px] text-slate-400 truncate">profile.pdf</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            <button type="button" onclick="toggleInlinePdfPreview()" class="bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition">Open PDF</button>
+                            <a id="display_prof_pdfViewLink" href="#" target="_blank" rel="noopener noreferrer" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition">Tab</a>
+                            <a id="display_prof_pdfDownloadLink" href="#" download="Company_Profile.pdf" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition"><i class="fa-solid fa-download"></i></a>
+                        </div>
+                    </div>
+                    <div id="display_prof_pdfViewerBox" class="hidden pt-1">
+                        <iframe id="display_prof_pdfFrame" src="" title="Company PDF Preview" class="w-full h-64 rounded-xl border border-slate-800 bg-slate-900"></iframe>
+                    </div>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-1.5">
+                    <h4 class="font-bold text-xs text-red-400">Contact Details</h4>
+                    <p><i class="fa-solid fa-user text-red-500 mr-1"></i> <b>Contact Person:</b> <span id="display_prof_person">Muhammad Dawood</span></p>
+                    <p><i class="fa-solid fa-phone text-red-500 mr-1"></i> <b>Phone:</b> <span id="display_prof_phone">0344-1122334</span></p>
+                    <p><i class="fa-solid fa-envelope text-red-500 mr-1"></i> <b>Email:</b> <span id="display_prof_email">xpertstrading65@gmail.com</span></p>
+                    <p><i class="fa-solid fa-location-dot text-red-500 mr-1"></i> <b>Address:</b> <span id="display_prof_address">A-107, Block S, North Nazimabad, Karachi Pakistan</span></p>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeCompanyProfileModal()" class="w-full bg-slate-800 text-white text-xs font-semibold py-3 rounded-xl">Close</button>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 border-t border-slate-800 p-6 text-center space-y-2 mt-8">
+        <div class="flex items-center justify-center space-x-2 text-xs font-bold text-white">
+            <span class="text-red-500 font-black">X</span>
+            <span>Xperts Trading Karachi</span>
+            <span class="text-slate-600">•</span>
+            <span class="text-[10px] text-emerald-400 font-normal">24/7 Active Supply Portal</span>
+        </div>
+        <p class="text-xs text-slate-400">High-Speed Diesel Supply • Industrial Logistics • Fast Tanker Fleet</p>
+        <p class="text-[10px] text-slate-600">© 2026 Xperts Trading. All Rights Reserved.</p>
+    </footer>
+
+    <!-- Script Logic -->
+    <script>
+        function dismissSplashScreen() {
+            const splash = document.getElementById('splashScreen');
+            if (splash && splash.style.opacity !== '0') {
+                splash.style.opacity = '0';
+                setTimeout(() => { if (splash) splash.remove(); }, 700);
+            }
+        }
+        const splashSafetyTimer = setTimeout(dismissSplashScreen, 2500);
+
+        const DEFAULT_VAPID_KEY = "BM4cDZXuILWRfq6QCHidkNMweF0I_MHHVn5mJmcgSnNQNLIgWWrcSff4zb1S9NmOwHxKtpEfn0000aOLfisZJahA";
+        const ADMIN_DEVICE_PUSH_STORAGE_KEY = "xperts_admin_device_push_fcm_enabled";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDc08UwhsjoDtlb0Cnobm4IA2cwGaFR4iU",
+            authDomain: "xperts-trading.firebaseapp.com",
+            databaseURL: "https://xperts-trading-78d20-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "xperts-trading",
+            storageBucket: "xperts-trading.firebasestorage.app",
+            messagingSenderId: "340376941181",
+            appId: "1:340376941181:web:3971f70dff821c28017714"
+        };
+        let database = null;
+        let messaging = null;
+        let fcmServiceWorkerReg = null;
+        let activeFcmDeviceToken = localStorage.getItem('xperts_fcm_token') || "";
+        let initialOrdersSnapshotLoaded = false;
+        let knownOrdersSnapshotMap = {};
+
+        try {
+            if (typeof firebase !== 'undefined') {
+                firebase.initializeApp(firebaseConfig);
+                database = firebase.database();
+                if (firebase.messaging && firebase.messaging.isSupported()) {
+                    messaging = firebase.messaging();
+                }
+            }
+        } catch(e) { console.log("Firebase local demo mode active."); }
+
+        /* DEVICE-SPECIFIC ADMIN PUSH NOTIFICATION (DEFAULT DISABLED ON ALL DEVICES, ALWAYS ENABLED ON CHECKED DEVICE) */
+        function isAdminDevicePushEnabled() {
+            return localStorage.getItem(ADMIN_DEVICE_PUSH_STORAGE_KEY) === 'true';
+        }
+
+        function setAdminDevicePushEnabled(enabled) {
+            localStorage.setItem(ADMIN_DEVICE_PUSH_STORAGE_KEY, enabled ? 'true' : 'false');
+            syncAdminDevicePushUI();
+        }
+
+        function syncAdminDevicePushUI() {
+            const isEnabled = isAdminDevicePushEnabled();
+            const chk = document.getElementById('toggle_admin_device_push_fcm');
+            const stateText = document.getElementById('adminDevicePushStateText');
+            if (chk) chk.checked = isEnabled;
+            if (stateText) {
+                stateText.innerHTML = isEnabled
+                    ? '<span class="text-emerald-400 font-bold">Enabled on THIS device (Always ON for Admin alerts)</span>'
+                    : '<span class="text-slate-400">Disabled on THIS device by default (Check to enable on this device)</span>';
+            }
+        }
+
+        async function handleAdminDevicePushToggle(checkboxEl) {
+            const wantEnable = Boolean(checkboxEl && checkboxEl.checked);
+            setAdminDevicePushEnabled(wantEnable);
+            if (wantEnable) {
+                await requestFcmPushToken('admin', false);
+                showNotificationToast("Admin Push Enabled (This Device)", "Is device par Admin FCM push notifications always enable rahengi.", 'admin');
+            } else {
+                showNotificationToast("Admin Push Disabled (This Device)", "Is device par Admin FCM push reception off kar di gayi hai.", 'admin');
+            }
+        }
+
+        /* REAL FIREBASE CLOUD MESSAGING (FCM) PERMISSION, TOKEN & PUSH HANDLER */
+        function getFcmVapidKey() {
+            const stored = localStorage.getItem('fcm_web_vapid_key');
+            if (stored !== null) return stored.trim();
+            return DEFAULT_VAPID_KEY;
+        }
+
+        function saveFcmVapidKey() {
+            const inp = document.getElementById('fcmVapidKeyInput');
+            const val = (inp?.value || "").trim();
+            localStorage.setItem('fcm_web_vapid_key', val);
+            if (database && val) {
+                try { database.ref('fcmConfig/vapidKey').set(val); } catch (e) {}
+            }
+            updateFcmStatusUI();
+            showNotificationToast("VAPID Key Saved", val ? "Web Push VAPID key saved. Ab Enable & Get Token dabayein." : "VAPID key cleared.", 'admin');
+        }
+
+        function updateFcmStatusUI() {
+            syncAdminDevicePushUI();
+            const perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+            const statusTextEl = document.getElementById('fcmPermissionStatusText');
+            const tokenBox = document.getElementById('fcmTokenBox');
+            const tokenDisplay = document.getElementById('adminFcmTokenDisplay');
+            const vapidInput = document.getElementById('fcmVapidKeyInput');
+            const custBadge = document.getElementById('custPushStatusBadge');
+
+            if (vapidInput && document.activeElement !== vapidInput) {
+                vapidInput.value = getFcmVapidKey();
+            }
+
+            if (statusTextEl) {
+                if (perm === 'granted') {
+                    statusTextEl.innerHTML = activeFcmDeviceToken
+                        ? '<span class="text-emerald-400 font-bold">Permission: Granted • FCM Token Active</span>'
+                        : '<span class="text-amber-400 font-semibold">Permission: Granted • Click Enable & Get Token</span>';
+                } else if (perm === 'denied') {
+                    statusTextEl.innerHTML = '<span class="text-red-400 font-bold">Permission: Blocked in Browser Settings</span>';
+                } else if (perm === 'unsupported') {
+                    statusTextEl.innerHTML = '<span class="text-slate-400">Notifications not supported in this view</span>';
+                } else {
+                    statusTextEl.innerHTML = '<span class="text-slate-300">Permission: Not Enabled Yet</span>';
+                }
+            }
+
+            if (custBadge) {
+                custBadge.innerText = perm === 'granted' ? 'Push Active' : 'Enable Push';
+            }
+
+            if (tokenBox && tokenDisplay) {
+                if (activeFcmDeviceToken) {
+                    tokenBox.classList.remove('hidden');
+                    tokenDisplay.value = activeFcmDeviceToken;
+                } else {
+                    tokenBox.classList.add('hidden');
+                }
+            }
+        }
+
+        async function ensureFcmServiceWorker() {
+            if (!('serviceWorker' in navigator)) return null;
+            if (fcmServiceWorkerReg) return fcmServiceWorkerReg;
+
+            try {
+                fcmServiceWorkerReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+                return fcmServiceWorkerReg;
+            } catch (e1) {
+                try {
+                    const swCode = `
+                        importScripts('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
+                        importScripts('https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js');
+                        firebase.initializeApp(${JSON.stringify(firebaseConfig)});
+                        const messaging = firebase.messaging();
+                        messaging.onBackgroundMessage(function(payload) {
+                            const title = (payload.notification && payload.notification.title) || (payload.data && payload.data.title) || 'Xperts Trading Alert';
+                            const body = (payload.notification && payload.notification.body) || (payload.data && payload.data.body) || 'New diesel order or delivery update.';
+                            self.registration.showNotification(title, {
+                                body: body,
+                                icon: 'https://cdn-icons-png.flaticon.com/512/2933/2933921.png',
+                                data: payload.data || {}
+                            });
+                        });
+                        self.addEventListener('notificationclick', function(event) {
+                            event.notification.close();
+                            event.waitUntil(clients.openWindow('/'));
+                        });
+                    `;
+                    const blob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(blob);
+                    fcmServiceWorkerReg = await navigator.serviceWorker.register(swUrl);
+                    return fcmServiceWorkerReg;
+                } catch (e2) {
+                    console.log("ServiceWorker registration fallback note:", e2);
+                    return null;
+                }
+            }
+        }
+
+        function showSystemBrowserPush(title, body, targetRole = 'customer') {
+            if (targetRole === 'admin' && !isAdminDevicePushEnabled()) {
+                return;
+            }
+            showNotificationToast(title, body, targetRole);
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                try {
+                    if (fcmServiceWorkerReg && fcmServiceWorkerReg.showNotification) {
+                        fcmServiceWorkerReg.showNotification(title, {
+                            body,
+                            tag: 'xperts-trading-push-' + Date.now()
+                        });
+                    } else {
+                        new Notification(title, { body });
+                    }
+                } catch (e) {}
+            }
+        }
+
+        async function requestFcmPushToken(role = 'customer', silent = false) {
+            if (role === 'admin' && !isAdminDevicePushEnabled()) {
+                updateFcmStatusUI();
+                return null;
+            }
+            if (typeof Notification === 'undefined') {
+                if (!silent) alert("Is browser/webview mein Web Push Notifications supported nahi hain.");
+                updateFcmStatusUI();
+                return null;
+            }
+
+            let permission = Notification.permission;
+            if (permission !== 'granted') {
+                permission = await Notification.requestPermission();
+            }
+
+            if (permission !== 'granted') {
+                updateFcmStatusUI();
+                if (!silent) {
+                    showNotificationToast("Permission Denied", "Browser settings se Notification permission allow karein.", role);
+                }
+                return null;
+            }
+
+            const swReg = await ensureFcmServiceWorker();
+            let generatedToken = "";
+            let fcmErrorMsg = "";
+
+            if (messaging) {
+                try {
+                    const vapidKey = getFcmVapidKey();
+                    const tokenOpts = {};
+                    if (vapidKey) tokenOpts.vapidKey = vapidKey;
+                    if (swReg) tokenOpts.serviceWorkerRegistration = swReg;
+                    generatedToken = await messaging.getToken(tokenOpts);
+                } catch (err) {
+                    fcmErrorMsg = err && err.message ? err.message : String(err);
+                    console.log("FCM SDK getToken note:", err);
+                }
+            }
+
+            if (!generatedToken) {
+                const storedFallback = localStorage.getItem('xperts_device_push_id');
+                generatedToken = storedFallback || ('web_push_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36));
+                localStorage.setItem('xperts_device_push_id', generatedToken);
+            }
+
+            activeFcmDeviceToken = generatedToken;
+            localStorage.setItem('xperts_fcm_token', generatedToken);
+
+            const custNameVal = (document.getElementById('custName')?.value || "").trim();
+            if (database && generatedToken) {
+                try {
+                    const tokenKey = generatedToken.replace(/[.#$\[\]\/]/g, '_').slice(0, 120);
+                    await database.ref('fcmTokens/' + tokenKey).set({
+                        token: generatedToken,
+                        role: role,
+                        customerName: custNameVal || (role === 'admin' ? 'Admin' : 'Customer'),
+                        updatedAt: Date.now(),
+                        userAgent: navigator.userAgent.slice(0, 120)
+                    });
+                } catch (e) {}
+            }
+
+            updateFcmStatusUI();
+            if (!silent) {
+                if (fcmErrorMsg && generatedToken.startsWith('web_push_')) {
+                    showNotificationToast("Push Token Ready (Fallback)", `FCM push error: ${fcmErrorMsg}. Local push ID active hai.`, role);
+                } else {
+                    showNotificationToast("Push Notifications Active!", "FCM Device Token register aur Firebase mein save ho gaya hai.", role);
+                }
+            }
+            return generatedToken;
+        }
+
+        function requestAdminFCMToken() {
+            if (!isAdminDevicePushEnabled()) {
+                setAdminDevicePushEnabled(true);
+            }
+            return requestFcmPushToken('admin', false);
+        }
+
+        function copyAdminFcmToken() {
+            if (!activeFcmDeviceToken) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(activeFcmDeviceToken);
+            } else {
+                const inp = document.getElementById('adminFcmTokenDisplay');
+                if (inp) { inp.select(); document.execCommand('copy'); }
+            }
+            showNotificationToast("Token Copied", "FCM Registration Token clipboard par copy ho gaya hai.", 'admin');
+        }
+
+        /* NETLIFY SERVERLESS REMOTE FCM PUSH TRIGGER */
+        async function triggerRemoteAdminPush(eventType, orderObj = {}) {
+            const custName = orderObj?.customerName || 'Customer';
+            const liters = Number(orderObj?.liters || 0).toLocaleString();
+            const total = Number(orderObj?.totalAmount || 0).toLocaleString();
+            const loc = orderObj?.location || 'Karachi';
+
+            let title = "Xperts Trading Alert";
+            let body = `${custName} - ${liters} L (Rs. ${total})`;
+
+            if (eventType === 'new_booking') {
+                title = "New Diesel Booking!";
+                body = `${custName} booked ${liters} L (Rs. ${total}) - ${loc}`;
+            } else if (eventType === 'cancelled') {
+                title = "Order Cancelled Alert";
+                body = `${custName} cancelled order of ${liters} L.`;
+            } else if (eventType === 'received_sign') {
+                title = "Material Received & Signed";
+                body = `${custName} confirmed delivery with receiver signature.`;
+            } else if (eventType === 'payment') {
+                title = "Payment Received Alert";
+                body = `Payment recorded for ${custName} (Rs. ${Number(orderObj?.receivedAmount || 0).toLocaleString()}).`;
+            } else if (eventType === 'status_update') {
+                title = "Order Delivery Update";
+                body = `${custName}: ${orderObj?.deliveryStatus || 'Status Updated'} (${liters} L)`;
+            }
+
+            let tokens = [];
+            if (database) {
+                try {
+                    const snap = await database.ref('fcmTokens').once('value');
+                    const val = snap.val() || {};
+                    tokens = Object.values(val)
+                        .filter((item) => item && typeof item.token === 'string' && !item.token.startsWith('web_push_'))
+                        .map((item) => item.token);
+                    tokens = [...new Set(tokens)];
+                } catch (e) {}
+            }
+            if (tokens.length === 0 && activeFcmDeviceToken && !activeFcmDeviceToken.startsWith('web_push_')) {
+                tokens = [activeFcmDeviceToken];
+            }
+
+            try {
+                const res = await fetch('/.netlify/functions/send-admin-push', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        eventType,
+                        title,
+                        body,
+                        tokens,
+                        order: {
+                            customerName: custName,
+                            phone: orderObj?.phone || '',
+                            location: loc,
+                            liters: Number(orderObj?.liters || 0),
+                            totalAmount: Number(orderObj?.totalAmount || 0),
+                            deliveryStatus: orderObj?.deliveryStatus || ''
+                        }
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    console.warn('send-admin-push response error:', res.status, data);
+                }
+                return data;
+            } catch (err) {
+                console.warn('send-admin-push request failed:', err);
+                return null;
+            }
+        }
+
+        function dispatchPushEventNotification(eventType, orderObj) {
+            const adminSettings = JSON.parse(localStorage.getItem('fcm_sound_notif_settings')) || {
+                sound: true, preset: 'default', adminBooking: true, adminCancel: true, adminReceived: true, adminPayment: true
+            };
+            const custName = orderObj?.customerName || 'Customer';
+            const liters = Number(orderObj?.liters || 0).toLocaleString();
+            const total = Number(orderObj?.totalAmount || 0).toLocaleString();
+
+            const shouldSendRemoteAdmin =
+                (eventType === 'new_booking' && adminSettings.adminBooking !== false) ||
+                (eventType === 'cancelled' && adminSettings.adminCancel !== false) ||
+                (eventType === 'received_sign' && adminSettings.adminReceived !== false) ||
+                (eventType === 'payment' && adminSettings.adminPayment !== false) ||
+                (eventType === 'status_update');
+
+            if (shouldSendRemoteAdmin) {
+                triggerRemoteAdminPush(eventType, orderObj);
+            }
+
+            if (eventType === 'new_booking' && adminSettings.adminBooking !== false) {
+                showSystemBrowserPush(
+                    "New Diesel Booking!",
+                    `${custName} booked ${liters} L (Rs. ${total}) - ${orderObj?.location || 'Karachi'}`,
+                    'admin'
+                );
+            } else if (eventType === 'cancelled' && adminSettings.adminCancel !== false) {
+                showSystemBrowserPush(
+                    "Order Cancelled Alert",
+                    `${custName} cancelled order of ${liters} L.`,
+                    'admin'
+                );
+            } else if (eventType === 'received_sign' && adminSettings.adminReceived !== false) {
+                showSystemBrowserPush(
+                    "Material Received & Signed",
+                    `${custName} confirmed delivery with receiver signature.`,
+                    'admin'
+                );
+            } else if (eventType === 'payment' && adminSettings.adminPayment !== false) {
+                showSystemBrowserPush(
+                    "Payment Received Alert",
+                    `Payment recorded for ${custName} (Rs. ${Number(orderObj?.receivedAmount || 0).toLocaleString()}).`,
+                    'admin'
+                );
+            } else if (eventType === 'status_update') {
+                showSystemBrowserPush(
+                    "Order Delivery Update",
+                    `${custName}: ${orderObj?.deliveryStatus || 'Status Updated'} (${liters} L)`,
+                    'customer'
+                );
+            }
+        }
+
+        function initFCMService() {
+            updateFcmStatusUI();
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                ensureFcmServiceWorker();
+                if (isAdminDevicePushEnabled()) {
+                    requestFcmPushToken('admin', true);
+                }
+            }
+            if (messaging && messaging.onMessage) {
+                messaging.onMessage((payload) => {
+                    if (!isAdminDevicePushEnabled()) return;
+                    const title = payload?.notification?.title || payload?.data?.title || "Xperts Trading Alert";
+                    const body = payload?.notification?.body || payload?.data?.body || "New real-time push notification received.";
+                    showSystemBrowserPush(title, body, 'admin');
+                });
+            }
+        }
+
+        /* ONLINE AUTO FUEL RATE SYNC ENGINE (PSOPK + CUSTOM FEED LIST + MULTI-PROXY + FIREBASE SYNC) */
+        const DEFAULT_DIESEL_RATE = 341;
+        const TARGET_FUEL_PAGES = [
+            "https://psopk.com/en/fuels/fuel-prices",
+            "https://psopk.com/fuels/fuel-prices",
+            "https://www.pakistanspace.com/fuel-prices-in-pakistan/"
+        ];
+
+        function normalizeFuelFeedUrlsList(rawList) {
+            const arr = Array.isArray(rawList)
+                ? rawList
+                : (rawList && typeof rawList === 'object' ? Object.values(rawList) : []);
+            const cleaned = [];
+            arr.forEach((item) => {
+                const u = String(item || "").trim();
+                if (u && !cleaned.includes(u)) cleaned.push(u);
+            });
+            return cleaned;
+        }
+
+        function getSavedFuelFeedUrls() {
+            const currentActive = (localStorage.getItem('custom_fuel_feed_url') || "").trim();
+            let list = [];
+            try {
+                const savedRaw = localStorage.getItem('custom_fuel_feed_urls_list');
+                if (savedRaw) list = normalizeFuelFeedUrlsList(JSON.parse(savedRaw));
+            } catch (e) {}
+            if (currentActive && !list.includes(currentActive)) {
+                list.unshift(currentActive);
+            }
+            return list;
+        }
+
+        function persistFuelFeedUrls(list, activeUrl = null) {
+            const normalized = normalizeFuelFeedUrlsList(list);
+            const active = activeUrl !== null
+                ? String(activeUrl || "").trim()
+                : (localStorage.getItem('custom_fuel_feed_url') || "").trim();
+            const finalActive = (active && normalized.includes(active)) ? active : (normalized[0] || "");
+
+            try {
+                localStorage.setItem('custom_fuel_feed_urls_list', JSON.stringify(normalized));
+                localStorage.setItem('custom_fuel_feed_url', finalActive);
+            } catch (e) {}
+
+            if (database) {
+                try {
+                    database.ref('customFuelFeedUrlsList').set(normalized);
+                    database.ref('customFuelFeedUrl').set(finalActive);
+                } catch (e) {}
+            }
+
+            loadCustomFuelFeedInput();
+        }
+
+        function getCustomFuelFeedUrl() {
+            const list = getSavedFuelFeedUrls();
+            const stored = (localStorage.getItem('custom_fuel_feed_url') || "").trim();
+            if (stored && list.includes(stored)) return stored;
+            return list[0] || "";
+        }
+
+        function renderSavedFuelFeedUrlsList() {
+            const listEl = document.getElementById('savedFuelUrlsList');
+            const countEl = document.getElementById('savedFuelUrlsCount');
+            const urls = getSavedFuelFeedUrls();
+            const activeUrl = getCustomFuelFeedUrl();
+
+            if (countEl) countEl.innerText = `${urls.length} URL(s)`;
+            if (!listEl) return;
+
+            if (urls.length === 0) {
+                listEl.innerHTML = '<p class="text-[11px] text-slate-500 text-center py-2">No saved custom feed URLs yet.</p>';
+                return;
+            }
+
+            listEl.innerHTML = urls.map((u, idx) => {
+                const isSelected = u === activeUrl;
+                const encodedUrl = encodeURIComponent(u);
+                return `
+                    <div class="bg-slate-900 px-3 py-2 rounded-lg border ${isSelected ? 'border-emerald-500/70' : 'border-slate-800'} flex items-center justify-between gap-2 text-[11px]">
+                        <button type="button" onclick="selectAndSyncFuelFeedUrl(decodeURIComponent('${encodedUrl}'))" class="flex items-center gap-2 min-w-0 flex-grow text-left group">
+                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 ${isSelected ? 'bg-emerald-400' : 'bg-slate-600 group-hover:bg-slate-400'}"></span>
+                            <span class="truncate font-medium ${isSelected ? 'text-emerald-300' : 'text-slate-200 group-hover:text-white'}" title="${u}">${u}</span>
+                        </button>
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            <button type="button" onclick="selectAndSyncFuelFeedUrl(decodeURIComponent('${encodedUrl}'))" class="${isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700'} px-2 py-1 rounded text-[10px] font-bold transition">
+                                ${isSelected ? 'Selected' : 'Select'}
+                            </button>
+                            <button type="button" onclick="deleteSavedFuelFeedUrl(${idx})" class="bg-slate-800 hover:bg-red-600 text-slate-400 hover:text-white px-2 py-1 rounded text-[10px] border border-slate-700 transition" title="Delete URL">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function loadCustomFuelFeedInput() {
+            const inp = document.getElementById('customFuelFeedUrlInput');
+            if (inp) inp.value = getCustomFuelFeedUrl();
+            renderSavedFuelFeedUrlsList();
+        }
+
+        function saveCustomFuelFeedUrl() {
+            const inp = document.getElementById('customFuelFeedUrlInput');
+            const val = inp ? inp.value.trim() : "";
+            const currentList = getSavedFuelFeedUrls();
+
+            if (!val) {
+                if (currentList.length > 0) {
+                    localStorage.setItem('custom_fuel_feed_url', '');
+                    if (database) {
+                        try { database.ref('customFuelFeedUrl').set(''); } catch (e) {}
+                    }
+                    loadCustomFuelFeedInput();
+                    showNotificationToast("Feed Cleared", "Active custom URL cleared; default feeds active.", 'admin');
+                }
+                return;
+            }
+
+            if (!currentList.includes(val)) {
+                currentList.unshift(val);
+            }
+            persistFuelFeedUrls(currentList, val);
+            showNotificationToast("Feed URL Saved", "URL list mein save aur select ho gaya hai. Sync ho raha hai...", 'admin');
+            syncOnlineFuelPrice(true);
+        }
+
+        function selectAndSyncFuelFeedUrl(urlToSelect) {
+            const cleaned = String(urlToSelect || "").trim();
+            if (!cleaned) return;
+            const currentList = getSavedFuelFeedUrls();
+            if (!currentList.includes(cleaned)) currentList.unshift(cleaned);
+            persistFuelFeedUrls(currentList, cleaned);
+            showNotificationToast("Feed Selected", "Selected URL se diesel rate sync ho raha hai...", 'admin');
+            syncOnlineFuelPrice(true);
+        }
+
+        function deleteSavedFuelFeedUrl(index) {
+            if (!verifyAdminPasswordForAction("Delete Saved Feed URL")) return;
+            const currentList = getSavedFuelFeedUrls();
+            if (index < 0 || index >= currentList.length) return;
+            const removedUrl = currentList[index];
+            currentList.splice(index, 1);
+            const currentActive = getCustomFuelFeedUrl();
+            const nextActive = (currentActive === removedUrl) ? (currentList[0] || "") : currentActive;
+            persistFuelFeedUrls(currentList, nextActive);
+            showNotificationToast("URL Deleted", "Saved feed URL list se delete ho gaya hai.", 'admin');
+        }
+
+        function getFuelFeedCandidates() {
+            const customUrl = getCustomFuelFeedUrl();
+            const targets = customUrl ? [customUrl, ...TARGET_FUEL_PAGES] : TARGET_FUEL_PAGES;
+            const urls = [];
+            targets.forEach((targetUrl) => {
+                const enc = encodeURIComponent(targetUrl);
+                urls.push(targetUrl);
+                urls.push(`https://api.allorigins.win/raw?url=${enc}`);
+                urls.push(`https://api.allorigins.win/get?url=${enc}`);
+                urls.push(`https://corsproxy.io/?${enc}`);
+            });
+            return [...new Set(urls)];
+        }
+
+        let lastOnlineFuelSyncTime = null;
+        let lastOnlineFuelSource = "";
+        let autoFuelSyncTimer = null;
+
+        function extractPayloadText(rawText) {
+            if (!rawText) return "";
+            try {
+                const parsed = JSON.parse(rawText);
+                if (typeof parsed === "string") return parsed;
+                if (parsed && typeof parsed.contents === "string") return parsed.contents;
+                return JSON.stringify(parsed);
+            } catch (e) {
+                return String(rawText);
+            }
+        }
+
+        function parseDieselRateFromText(rawText) {
+            const payload = extractPayloadText(rawText);
+            if (!payload) return null;
+
+            try {
+                const json = JSON.parse(payload);
+                const candidate = json.diesel || json.hsd || json.highSpeedDiesel || json.hiCetaneDiesel || json.rate || json.price;
+                const num = Number(String(candidate || "").replace(/[^0-9.]/g, ""));
+                if (num >= 150 && num <= 800) return Math.round(num);
+            } catch (e) {}
+
+            const cleanText = String(payload)
+                .replace(/<style[\s\S]*?<\/style>/gi, " ")
+                .replace(/<script[\s\S]*?<\/script>/gi, " ")
+                .replace(/<[^>]+>/g, " ")
+                .replace(/&nbsp;/gi, " ")
+                .replace(/\s+/g, " ");
+
+            const patterns = [
+                /(?:hi-?cetane\s*diesel|high\s*speed\s*diesel|hsd|diesel)[^0-9]{0,55}(?:rs\.?|pkr)?\s*([2345]\d{2}(?:\.\d+)?)/i,
+                /([2345]\d{2}(?:\.\d+)?)\s*(?:rs\.?|pkr|\/l|\/ltr|per\s*liter)[^a-z0-9]{0,30}(?:hi-?cetane\s*diesel|high\s*speed\s*diesel|hsd|diesel)/i
+            ];
+
+            for (const rx of patterns) {
+                const match = cleanText.match(rx);
+                if (match && match[1]) {
+                    const parsed = Number(match[1]);
+                    if (parsed >= 150 && parsed <= 800) {
+                        return Math.round(parsed);
+                    }
+                }
+            }
+            return null;
+        }
+
+        function updateFuelSyncStatusLabel(text, isSuccess = true) {
+            const custStatus = document.getElementById('fuelRateSyncStatus');
+            const adminInfo = document.getElementById('adminFuelAutoInfo');
+            if (custStatus) {
+                custStatus.innerText = text;
+                custStatus.className = isSuccess
+                    ? "text-[10px] text-emerald-400 font-medium mt-0.5"
+                    : "text-[10px] text-amber-400 font-medium mt-0.5";
+            }
+            if (adminInfo) {
+                adminInfo.innerText = text;
+            }
+        }
+
+        async function fetchOnlineDieselPrice() {
+            const candidates = getFuelFeedCandidates();
+            for (const url of candidates) {
+                try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 6500);
+                    const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+                    clearTimeout(timeoutId);
+                    if (!res.ok) continue;
+                    const txt = await res.text();
+                    const detectedRate = parseDieselRateFromText(txt);
+                    if (detectedRate && detectedRate >= 150 && detectedRate <= 800) {
+                        lastOnlineFuelSource = url.includes("psopk.com") ? "PSOPK" : "Live Feed";
+                        return detectedRate;
+                    }
+                } catch (err) {}
+            }
+            return null;
+        }
+
+        async function syncOnlineFuelPrice(notifyAdmin = false) {
+            updateFuelSyncStatusLabel("Syncing live diesel rate...", true);
+            const onlineRate = await fetchOnlineDieselPrice();
+            if (onlineRate && onlineRate > 0) {
+                const changed = onlineRate !== ratePerLiter;
+                ratePerLiter = onlineRate;
+                lastOnlineFuelSyncTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                localStorage.setItem('cached_diesel_rate', String(ratePerLiter));
+                localStorage.setItem('cached_diesel_rate_ts', String(Date.now()));
+                if (database && changed) {
+                    try {
+                        await database.ref('fuelRate').set(ratePerLiter);
+                        await database.ref('fuelRateUpdatedAt').set(Date.now());
+                    } catch (e) {}
+                }
+                updateRateUI();
+                updateFuelSyncStatusLabel(`${lastOnlineFuelSource || 'Online'} Auto Rate • ${lastOnlineFuelSyncTime}`, true);
+                if (notifyAdmin && isAdminLoggedIn) {
+                    showNotificationToast("Online Fuel Rate Synced", `High Speed Diesel rate updated to Rs. ${ratePerLiter}/L.`, 'admin');
+                }
+                return true;
+            }
+
+            const cached = Number(localStorage.getItem('cached_diesel_rate'));
+            ratePerLiter = (cached >= 150 && cached <= 800) ? cached : DEFAULT_DIESEL_RATE;
+            updateRateUI();
+            updateFuelSyncStatusLabel(`Active Rate Rs. ${ratePerLiter}/L (Feed Blocked/Offline)`, false);
+            if (notifyAdmin && isAdminLoggedIn) {
+                showNotificationToast("Live Feed Blocked", `PSOPK/Proxy reachable nahi hua. Active rate Rs. ${ratePerLiter}/L barqarar hai ya "Change Fuel Rate" se set karein.`, 'admin');
+            }
+            return false;
+        }
+
+        function startAutoFuelRateSync() {
+            const cached = Number(localStorage.getItem('cached_diesel_rate'));
+            if (cached >= 150 && cached <= 800) {
+                ratePerLiter = cached;
+            } else {
+                ratePerLiter = DEFAULT_DIESEL_RATE;
+            }
+            updateRateUI();
+            syncOnlineFuelPrice(false);
+            if (autoFuelSyncTimer) clearInterval(autoFuelSyncTimer);
+            autoFuelSyncTimer = setInterval(() => {
+                syncOnlineFuelPrice(false);
+            }, 30 * 60 * 1000);
+        }
+
+        /* CUSTOM COMPANY PROFILE DATA */
+        const defaultCompanyProfile = {
+            title: "Xperts Trading Karachi",
+            subtitle: "Company Profile & Quotation",
+            intro: "M/S Xperts Trading is continuously providing best services since 10 years with an excellent record for customer satisfaction. We supply high speed diesel all over Pakistan to various industries such as Retails, Banks, Textiles, Health Institutions, Construction sites and Telecommunication sector.",
+            vision: "To be the best source that provides creative sustainable solutions essential to industrial evolution.",
+            person: "Muhammad Dawood",
+            phone: "0344-1122334",
+            email: "xpertstrading65@gmail.com",
+            address: "A-107, Block S, North Nazimabad, Karachi Pakistan",
+            photos: [],
+            pdf: null
+        };
+
+        let activePdfBlobUrl = null;
+
+        function revokeActivePdfBlobUrl() {
+            if (activePdfBlobUrl) {
+                try { URL.revokeObjectURL(activePdfBlobUrl); } catch (e) {}
+                activePdfBlobUrl = null;
+            }
+        }
+
+        function createPdfBlobUrlFromDataUrl(dataUrl) {
+            revokeActivePdfBlobUrl();
+            if (!dataUrl || typeof dataUrl !== 'string') return '#';
+            try {
+                const parts = dataUrl.split(',');
+                const base64 = parts.length > 1 ? parts[1] : parts[0];
+                const binaryStr = atob(base64);
+                const len = binaryStr.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                const blob = new Blob([bytes], { type: 'application/pdf' });
+                activePdfBlobUrl = URL.createObjectURL(blob);
+                return activePdfBlobUrl;
+            } catch (e) {
+                return dataUrl;
+            }
+        }
+
+        function normalizeCompanyProfile(raw) {
+            const merged = Object.assign({}, defaultCompanyProfile, (raw && typeof raw === 'object') ? raw : {});
+            merged.photos = Array.isArray(merged.photos) ? merged.photos : (merged.photos && typeof merged.photos === 'object' ? Object.values(merged.photos) : []);
+            merged.pdf = (merged.pdf && merged.pdf.dataUrl) ? merged.pdf : null;
+            return merged;
+        }
+
+        function getStoredCompanyProfile() {
+            try {
+                const saved = localStorage.getItem('company_profile_custom_data');
+                if (saved) return normalizeCompanyProfile(JSON.parse(saved));
+            } catch (e) {}
+            return normalizeCompanyProfile(null);
+        }
+
+        let currentCompanyProfile = getStoredCompanyProfile();
+        let draftCompanyProfile = normalizeCompanyProfile(currentCompanyProfile);
+
+        function setLocalCompanyProfileCache(profileObj) {
+            currentCompanyProfile = normalizeCompanyProfile(profileObj);
+            try {
+                localStorage.setItem('company_profile_custom_data', JSON.stringify(currentCompanyProfile));
+            } catch (e) {
+                console.log("Local storage quota note for profile:", e);
+            }
+        }
+
+        function toggleInlinePdfPreview() {
+            const p = normalizeCompanyProfile(currentCompanyProfile);
+            if (!p.pdf || !p.pdf.dataUrl) return;
+            const viewerBox = document.getElementById('display_prof_pdfViewerBox');
+            const frameEl = document.getElementById('display_prof_pdfFrame');
+            if (!viewerBox || !frameEl) return;
+
+            if (viewerBox.classList.contains('hidden')) {
+                const blobUrl = activePdfBlobUrl || createPdfBlobUrlFromDataUrl(p.pdf.dataUrl);
+                frameEl.src = blobUrl;
+                viewerBox.classList.remove('hidden');
+            } else {
+                viewerBox.classList.add('hidden');
+                frameEl.src = '';
+            }
+        }
+
+        function renderCompanyProfileUI() {
+            const p = normalizeCompanyProfile(currentCompanyProfile);
+            if (document.getElementById('display_prof_title')) document.getElementById('display_prof_title').innerText = p.title;
+            if (document.getElementById('display_prof_subtitle')) document.getElementById('display_prof_subtitle').innerText = p.subtitle;
+            if (document.getElementById('display_prof_intro')) document.getElementById('display_prof_intro').innerText = p.intro;
+            if (document.getElementById('display_prof_vision')) document.getElementById('display_prof_vision').innerText = p.vision;
+            if (document.getElementById('display_prof_person')) document.getElementById('display_prof_person').innerText = p.person;
+            if (document.getElementById('display_prof_phone')) document.getElementById('display_prof_phone').innerText = p.phone;
+            if (document.getElementById('display_prof_email')) document.getElementById('display_prof_email').innerText = p.email;
+            if (document.getElementById('display_prof_address')) document.getElementById('display_prof_address').innerText = p.address;
+
+            const gallerySec = document.getElementById('display_prof_gallerySection');
+            const galleryGrid = document.getElementById('display_prof_galleryGrid');
+            if (gallerySec && galleryGrid) {
+                if (p.photos.length > 0) {
+                    gallerySec.classList.remove('hidden');
+                    galleryGrid.innerHTML = p.photos.map((src, idx) => `
+                        <div class="bg-slate-950 rounded-xl border border-slate-800 overflow-hidden aspect-video">
+                            <img src="${src}" alt="Company Photo ${idx + 1}" class="w-full h-full object-cover">
+                        </div>
+                    `).join('');
+                } else {
+                    gallerySec.classList.add('hidden');
+                    galleryGrid.innerHTML = '';
+                }
+            }
+
+            const pdfSec = document.getElementById('display_prof_pdfSection');
+            const pdfNameEl = document.getElementById('display_prof_pdfName');
+            const pdfViewLink = document.getElementById('display_prof_pdfViewLink');
+            const pdfDownloadLink = document.getElementById('display_prof_pdfDownloadLink');
+            const viewerBox = document.getElementById('display_prof_pdfViewerBox');
+            const frameEl = document.getElementById('display_prof_pdfFrame');
+
+            if (pdfSec && pdfNameEl && pdfViewLink && pdfDownloadLink) {
+                if (p.pdf && p.pdf.dataUrl) {
+                    const blobUrl = createPdfBlobUrlFromDataUrl(p.pdf.dataUrl);
+                    pdfSec.classList.remove('hidden');
+                    pdfNameEl.innerText = p.pdf.name || 'Company_Profile.pdf';
+                    pdfViewLink.href = blobUrl;
+                    pdfDownloadLink.href = blobUrl;
+                    pdfDownloadLink.download = p.pdf.name || 'Company_Profile.pdf';
+                    if (viewerBox && !viewerBox.classList.contains('hidden') && frameEl) {
+                        frameEl.src = blobUrl;
+                    }
+                } else {
+                    revokeActivePdfBlobUrl();
+                    pdfSec.classList.add('hidden');
+                    if (viewerBox) viewerBox.classList.add('hidden');
+                    if (frameEl) frameEl.src = '';
+                }
+            }
+
+            if (document.getElementById('adminProfileSummaryText')) {
+                document.getElementById('adminProfileSummaryText').innerText = `${p.title} • ${p.person}`;
+            }
+            if (document.getElementById('adminProfileMediaSummary')) {
+                document.getElementById('adminProfileMediaSummary').innerText = `Photos: ${p.photos.length} • PDF: ${p.pdf ? p.pdf.name : 'None'}`;
+            }
+        }
+
+        function renderDraftProfileMedia() {
+            const countEl = document.getElementById('editProfilePhotoCount');
+            const gridEl = document.getElementById('editProfilePhotosPreview');
+            if (countEl) countEl.innerText = `${draftCompanyProfile.photos.length} photo(s)`;
+            if (gridEl) {
+                gridEl.innerHTML = draftCompanyProfile.photos.map((src, idx) => `
+                    <div class="relative bg-slate-900 rounded-lg border border-slate-700 overflow-hidden aspect-square group">
+                        <img src="${src}" alt="Draft Photo ${idx + 1}" class="w-full h-full object-cover">
+                        <button type="button" onclick="removeDraftProfilePhoto(${idx})" class="absolute top-1 right-1 bg-red-600/90 hover:bg-red-700 text-white w-5 h-5 rounded-full text-[10px] flex items-center justify-center shadow" title="Remove photo">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            const pdfBadge = document.getElementById('editProfilePdfBadge');
+            const pdfName = document.getElementById('editProfilePdfName');
+            if (pdfBadge && pdfName) {
+                if (draftCompanyProfile.pdf && draftCompanyProfile.pdf.dataUrl) {
+                    pdfBadge.classList.remove('hidden');
+                    pdfName.innerText = draftCompanyProfile.pdf.name || 'document.pdf';
+                } else {
