@@ -549,7 +549,7 @@ Xperts Trading
 </div>
 </main>
 
-<!-- MODALS (kept identical) -->
+<!-- MODALS -->
 <div id="invoiceCustomizeModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
 <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
 <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -765,7 +765,7 @@ Xperts Trading
 
 <div id="viewSignModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
 <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-3 text-center shadow-2xl">
-<img id="signatureProofImg" class="w-full max-h-48 object-contain bg-white rounded-xl p-2">
+<img id="signatureProofImg" class="w-full max-h-48 object-contain bg-white rounded-xl p-2" alt="Signature Proof">
 <button type="button" onclick="document.getElementById('viewSignModal').classList.add('hidden')" class="w-full bg-slate-800 text-white text-xs py-2.5 rounded-xl">Close</button>
 </div>
 </div>
@@ -831,165 +831,137 @@ Xperts Trading
 </footer>
 
 <script>
-function dismissSplashScreen() {
-const splash = document.getElementById('splashScreen');
-if (splash && splash.style.opacity !== '0') {
-splash.style.opacity = '0';
-setTimeout(() => { if (splash && splash.parentNode) splash.remove(); }, 700);
-}
-}
-const splashSafetyTimer = setTimeout(dismissSplashScreen, 1800);
+(function () {
+const byId = (id) => document.getElementById(id);
+let splashDismissed = false;
 
-const firebaseConfig = { databaseURL: "https://xperts-trading-78d20-default-rtdb.asia-southeast1.firebasedatabase.app" };
-let database = null;
-try {
-if (typeof firebase !== 'undefined') {
-firebase.initializeApp(firebaseConfig);
-database = firebase.database();
+function dismissSplashScreen() {
+if (splashDismissed) return;
+splashDismissed = true;
+const splash = byId('splashScreen');
+if (!splash) return;
+splash.style.opacity = '0';
+splash.style.pointerEvents = 'none';
+setTimeout(() => {
+if (splash && splash.parentNode) splash.remove();
+}, 450);
 }
-} catch (e) {}
+
+const splashFallback = setTimeout(dismissSplashScreen, 1500);
 
 const DEFAULT_DIESEL_RATE = 341;
-const NETLIFY_DIESEL_ENDPOINT = "/.netlify/functions/diesel-rate";
+const NETLIFY_DIESEL_ENDPOINT = '/.netlify/functions/diesel-rate';
 const TARGET_FUEL_PAGES = [
-"https://psopk.com/en/fuels/fuel-prices",
-"https://psopk.com/fuels/fuel-prices",
-"https://www.pakistanspace.com/fuel-prices-in-pakistan/"
+'https://psopk.com/en/fuels/fuel-prices',
+'https://psopk.com/fuels/fuel-prices',
+'https://www.pakistanspace.com/fuel-prices-in-pakistan/'
  ];
 
-function getCustomFuelFeedUrl() { return (localStorage.getItem('custom_fuel_feed_url') || "").trim(); }
-function getFuelFeedCandidates() {
-const customUrl = getCustomFuelFeedUrl();
-const urls = [NETLIFY_DIESEL_ENDPOINT];
-if (customUrl) {
-urls.push(customUrl);
-if (!customUrl.startsWith("/") && !customUrl.includes("allorigins.win") && !customUrl.includes("corsproxy.io")) {
-const enc = encodeURIComponent(customUrl);
-urls.push(https://api.allorigins.win/raw?url=${enc}); urls.push(https://corsproxy.io/?${enc});
-}
-}
-TARGET_FUEL_PAGES.forEach((u) => {
-const enc = encodeURIComponent(u);
-urls.push(u, https://api.allorigins.win/raw?url=${enc},https://api.allorigins.win/get?url=${enc}, https://corsproxy.io/?${enc}`);
-});
-return [...new Set(urls)];
-}
-
-function loadCustomFuelFeedInput() {
-const inp = document.getElementById('customFuelFeedUrlInput');
-if (inp) inp.value = getCustomFuelFeedUrl();
-}
-
-function saveCustomFuelFeedUrl() {
-const inp = document.getElementById('customFuelFeedUrlInput');
-const val = inp ? inp.value.trim() : "";
-localStorage.setItem('custom_fuel_feed_url', val);
-if (database) { try { database.ref('customFuelFeedUrl').set(val); } catch (e) {} }
-showNotificationToast("Feed URL Saved", val ? "Custom feed saved." : "Custom feed cleared.", 'admin');
-syncOnlineFuelPrice(true);
-}
-
-let lastOnlineFuelSource = "";
+let ratePerLiter = DEFAULT_DIESEL_RATE;
+let isAdminLoggedIn = false;
+let activeSelectedCustomer = '';
+let activeSelectedOrderId = null;
+let currentAdminOrderTab = 'active';
+let activeSigningOrderId = null;
+let activeCustomerPayTab = 'cod';
+let lastOnlineFuelSource = '';
 let autoFuelSyncTimer = null;
+let activeInvoiceOrderData = null;
+let activePdfBlobUrl = null;
+let customBrandLogoBase64 = null;
+let adminCustomAudioBase64 = null;
+let customerCustomAudioBase64 = null;
+let signCanvas = null;
+let signCtx = null;
+let isDrawing = false;
 
-function extractPayloadText(rawText) {
-if (!rawText) return "";
 try {
-const parsed = JSON.parse(rawText);
-if (typeof parsed === "string") return parsed;
-if (parsed && typeof parsed.contents === "string") return parsed.contents;
-return JSON.stringify(parsed);
-} catch (e) { return String(rawText); }
-}
+customBrandLogoBase64 = localStorage.getItem('custom_brand_logo_base64') || null;
+adminCustomAudioBase64 = localStorage.getItem('admin_custom_audio_base64') || null;
+customerCustomAudioBase64 = localStorage.getItem('cust_custom_audio_base64') || null;
+} catch (_) {}
 
-function parseDieselRateFromText(rawText) {
-const payload = extractPayloadText(rawText);
-if (!payload) return null;
-try {
-const json = JSON.parse(payload);
-const candidate = json.diesel || json.hsd || json.highSpeedDiesel || json.hiCetaneDiesel || json.rate || json.price;
-const num = Number(String(candidate || "").replace(/[^0-9.]/g, ""));
-if (num >= 150 && num <= 800) return Math.round(num);
-} catch (e) {}
-const cleanText = String(payload).replace(/<[^>]+>/gi, " ").replace(/\s+/g, " ");
-const match = cleanText.match(/(?:hi-?cetane\sdiesel|high\sspeed\sdiesel|hsd|diesel)[^0-9]{0,55}(?:rs.?|pkr)?\s([2345]\d{2}(?:.\d+)?)/i);
-if (match && match[1]) {
-const parsed = Number(match[1]);
-if (parsed >= 150 && parsed <= 800) return Math.round(parsed);
-}
-return null;
-}
+let transportExpensesList = [
+{ id: 'exp_1', tanker: 'Tanker T-8812', type: 'Tanker Rent', amount: 15000, timestamp: Date.now() }
+ ];
 
-function updateFuelSyncStatusLabel(text, isSuccess = true) {
-const custStatus = document.getElementById('fuelRateSyncStatus');
-const adminInfo = document.getElementById('adminFuelAutoInfo');
-if (custStatus) {
-custStatus.innerText = text;
-custStatus.className = isSuccess ? "text-[10px] text-emerald-400 font-medium mt-0.5" : "text-[10px] text-amber-400 font-medium mt-0.5";
-}
-if (adminInfo) adminInfo.innerText = text;
-}
-
-async function fetchOnlineDieselPrice() {
-for (const url of getFuelFeedCandidates()) {
-try {
-const controller = new AbortController();
-const timer = setTimeout(() => controller.abort(), 7500);
-const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
-clearTimeout(timer);
-if (!res.ok) continue;
-const rate = parseDieselRateFromText(await res.text());
-if (rate) {
-lastOnlineFuelSource = url === NETLIFY_DIESEL_ENDPOINT ? "Netlify Sync" : (url.includes("psopk.com") ? "PSOPK" : "Live Feed");
-return rate;
-}
-} catch (e) {}
-}
-return null;
-}
-
-async function syncOnlineFuelPrice(notifyAdmin = false) {
-updateFuelSyncStatusLabel("Syncing live diesel rate...", true);
-const onlineRate = await fetchOnlineDieselPrice();
-if (onlineRate) {
-const changed = onlineRate !== ratePerLiter;
-ratePerLiter = onlineRate;
-localStorage.setItem('cached_diesel_rate', String(ratePerLiter));
-localStorage.setItem('cached_diesel_rate_ts', String(Date.now()));
-if (database && changed) {
-try { await database.ref('fuelRate').set(ratePerLiter); } catch (e) {}
-}
-updateRateUI();
-updateFuelSyncStatusLabel(``${lastOnlineFuelSource} Auto Rate, true); if (notifyAdmin && isAdminLoggedIn) showNotificationToast("Online Fuel Rate Synced",Rate: Rs. latex
-{ratePerLiter}/L`, 'admin'); return true; } const cached = Number(localStorage.getItem('cached_diesel_rate')); ratePerLiter = (cached &gt;= 150 && cached &lt;= 800) ? cached : DEFAULT_DIESEL_RATE; updateRateUI(); updateFuelSyncStatusLabel(`Active Rate Rs. 
-
-{ratePerLiter}/L`, false);
-return false;
-}
-
-function startAutoFuelRateSync() {
-const cached = Number(localStorage.getItem('cached_diesel_rate'));
-ratePerLiter = (cached >= 150 && cached <= 800) ? cached : DEFAULT_DIESEL_RATE;
-updateRateUI();
-syncOnlineFuelPrice(false);
-if (autoFuelSyncTimer) clearInterval(autoFuelSyncTimer);
-autoFuelSyncTimer = setInterval(() => syncOnlineFuelPrice(false), 30 * 60 * 1000);
-}
+const defaultPaymentSettings = {
+bank: { status: 'available', acc: '0123-79001234-01', iban: 'PK36MEZN000123456789' },
+easypaisa: { status: 'available', acc: '0344-1122334' },
+jazzcash: { status: 'available', acc: '0300-9988776' },
+raast: { status: 'available', acc: '0344-1122334' }
+};
 
 const defaultCompanyProfile = {
-title: "Xperts Trading Karachi",
-subtitle: "Company Profile & Quotation",
-intro: "M/S Xperts Trading is continuously providing best services since 10 years.",
-vision: "To be the best source that provides creative sustainable solutions.",
-person: "Muhammad Dawood",
-phone: "0344-1122334",
-email: "xpertstrading65@gmail.com",
-address: "A-107, Block S, North Nazimabad, Karachi Pakistan",
+title: 'Xperts Trading Karachi',
+subtitle: 'Company Profile & Quotation',
+intro: 'M/S Xperts Trading is continuously providing best services since 10 years.',
+vision: 'To be the best source that provides creative sustainable solutions.',
+person: 'Muhammad Dawood',
+phone: '0344-1122334',
+email: 'xpertstrading65@gmail.com',
+address: 'A-107, Block S, North Nazimabad, Karachi Pakistan',
 photos: [],
 pdf: null
 };
-let activePdfBlobUrl = null;
-function revokeActivePdfBlobUrl() { if (activePdfBlobUrl) { try { URL.revokeObjectURL(activePdfBlobUrl); } catch (e) {} activePdfBlobUrl = null; } }
+
+const defaultInvoiceCustomSettings = {
+heading: 'SUPPLY INVOICE RECEIPT',
+footerNote: 'Thank you for choosing Xperts Trading.',
+picture: '',
+picMode: 'banner',
+showDo: true,
+showPayment: true,
+showStatus: true,
+showSignature: true
+};
+
+let allOrdersCache = {
+demo_1: { customerName: 'Al-Karam Weaving Unit', phone: '0300-1112233', material: 'High Speed Diesel (HSD)', liters: '1000', location: 'SITE, Karachi', paymentMode: 'Bank Transfer', totalAmount: 341000, receivedAmount: 341000, deliveryStatus: 'Delivered', isDelivered: true, isCancelled: false, timestamp: Date.now() - 86400000 },
+demo_2: { customerName: 'Karachi Foods Ltd', phone: '0321-4445566', material: 'High Speed Diesel (HSD)', liters: '500', location: 'Korangi, Karachi', paymentMode: 'JazzCash', totalAmount: 170500, receivedAmount: 0, deliveryStatus: 'On The Way', isDelivered: false, isCancelled: false, timestamp: Date.now() - 3600000 }
+};
+
+let database = null;
+try {
+if (typeof firebase !== 'undefined' && firebase.apps) {
+if (!firebase.apps.length) {
+firebase.initializeApp({ databaseURL: 'https://xperts-trading-78d20-default-rtdb.asia-southeast1.firebasedatabase.app' });
+}
+database = firebase.database();
+}
+} catch (_) {}
+
+function setText(id, val) { const el = byId(id); if (el) el.innerText = val; }
+function setHtml(id, val) { const el = byId(id); if (el) el.innerHTML = val; }
+function showEl(id, show) { const el = byId(id); if (el) el.classList.toggle('hidden', !show); }
+
+function normalizeCompanyProfile(raw) {
+const m = Object.assign({}, defaultCompanyProfile, (raw && typeof raw === 'object') ? raw : {});
+m.photos = Array.isArray(m.photos) ? m.photos : (m.photos && typeof m.photos === 'object' ? Object.values(m.photos) : []);
+m.pdf = (m.pdf && m.pdf.dataUrl) ? m.pdf : null;
+return m;
+}
+
+function getStoredCompanyProfile() {
+try { const s = localStorage.getItem('company_profile_custom_data'); if (s) return normalizeCompanyProfile(JSON.parse(s)); } catch (_) {}
+return normalizeCompanyProfile(null);
+}
+
+let currentCompanyProfile = getStoredCompanyProfile();
+let draftCompanyProfile = normalizeCompanyProfile(currentCompanyProfile);
+
+function setLocalCompanyProfileCache(p) {
+currentCompanyProfile = normalizeCompanyProfile(p);
+try { localStorage.setItem('company_profile_custom_data', JSON.stringify(currentCompanyProfile)); } catch (_) {}
+}
+
+function revokeActivePdfBlobUrl() {
+if (activePdfBlobUrl) {
+try { URL.revokeObjectURL(activePdfBlobUrl); } catch (_) {}
+activePdfBlobUrl = null;
+}
+}
+
 function createPdfBlobUrlFromDataUrl(dataUrl) {
 revokeActivePdfBlobUrl();
 try {
@@ -999,186 +971,222 @@ const bytes = new Uint8Array(bin.length);
 for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 activePdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
 return activePdfBlobUrl;
-} catch (e) { return dataUrl; }
-}
-function normalizeCompanyProfile(raw) {
-const m = Object.assign({}, defaultCompanyProfile, (raw && typeof raw === 'object') ? raw : {});
-m.photos = Array.isArray(m.photos) ? m.photos : (m.photos && typeof m.photos === 'object' ? Object.values(m.photos) : []);
-m.pdf = (m.pdf && m.pdf.dataUrl) ? m.pdf : null;
-return m;
-}
-function getStoredCompanyProfile() {
-try { const s = localStorage.getItem('company_profile_custom_data'); if (s) return normalizeCompanyProfile(JSON.parse(s)); } catch (e) {}
-return normalizeCompanyProfile(null);
-}
-let currentCompanyProfile = getStoredCompanyProfile();
-let draftCompanyProfile = normalizeCompanyProfile(currentCompanyProfile);
-function setLocalCompanyProfileCache(p) {
-currentCompanyProfile = normalizeCompanyProfile(p);
-try { localStorage.setItem('company_profile_custom_data', JSON.stringify(currentCompanyProfile)); } catch (e) {}
-}
-function toggleInlinePdfPreview() {
-const p = normalizeCompanyProfile(currentCompanyProfile);
-if (!p.pdf || !p.pdf.dataUrl) return;
-const box = document.getElementById('display_prof_pdfViewerBox');
-const frame = document.getElementById('display_prof_pdfFrame');
-if (box.classList.contains('hidden')) { frame.src = activePdfBlobUrl || createPdfBlobUrlFromDataUrl(p.pdf.dataUrl); box.classList.remove('hidden'); }
-else { box.classList.add('hidden'); frame.src = ''; }
-}
-function renderCompanyProfileUI() {
-const p = normalizeCompanyProfile(currentCompanyProfile);
-['title','subtitle','intro','vision','person','phone','email','address'].forEach(k => {
-const el = document.getElementById('display_prof_' + k);
-if (el) el.innerText = p[k];
-});
-const gSec = document.getElementById('display_prof_gallerySection');
-const gGrid = document.getElementById('display_prof_galleryGrid');
-if (gSec && gGrid) {
-if (p.photos.length) {
-gSec.classList.remove('hidden');
-gGrid.innerHTML = p.photos.map(src => <img src="${src}" class="w-full aspect-video object-cover rounded-xl">).join(''); } else gSec.classList.add('hidden'); } const pdfSec = document.getElementById('display_prof_pdfSection'); if (pdfSec) { if (p.pdf && p.pdf.dataUrl) { const url = createPdfBlobUrlFromDataUrl(p.pdf.dataUrl); pdfSec.classList.remove('hidden'); document.getElementById('display_prof_pdfName').innerText = p.pdf.name || 'Company_Profile.pdf'; document.getElementById('display_prof_pdfViewLink').href = url; document.getElementById('display_prof_pdfDownloadLink').href = url; } else pdfSec.classList.add('hidden'); } if (document.getElementById('adminProfileSummaryText')) document.getElementById('adminProfileSummaryText').innerText = ``${p.title} • ${p.person}; if (document.getElementById('adminProfileMediaSummary')) document.getElementById('adminProfileMediaSummary').innerText =Photos: ${p.photos.length} • PDF: ${p.pdf ? p.pdf.name : 'None'}; } function renderDraftProfileMedia() { document.getElementById('editProfilePhotoCount').innerText = ``${draftCompanyProfile.photos.length} photo(s);
-document.getElementById('editProfilePhotosPreview').innerHTML = draftCompanyProfile.photos.map((src, i) => &lt;div class="relative aspect-square rounded-lg overflow-hidden"&gt;&lt;img src="${src}" class="w-full h-full object-cover"><button type="button" onclick="removeDraftProfilePhoto(${i})" class="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 rounded-full text-[10px]"&gt;x&lt;/button&gt;&lt;/div&gt;).join('');
-const badge = document.getElementById('editProfilePdfBadge');
-if (draftCompanyProfile.pdf) { badge.classList.remove('hidden'); document.getElementById('editProfilePdfName').innerText = draftCompanyProfile.pdf.name; }
-else badge.classList.add('hidden');
-}
-function openEditCompanyProfileModal() {
-if (!isAdminLoggedIn) return;
-draftCompanyProfile = normalizeCompanyProfile(JSON.parse(JSON.stringify(currentCompanyProfile)));
-['title','subtitle','intro','vision','person','phone','email','address'].forEach(k => { document.getElementById('edit_prof_' + k).value = draftCompanyProfile[k]; });
-renderDraftProfileMedia();
-document.getElementById('editCompanyProfileModal').classList.remove('hidden');
-}
-function closeEditCompanyProfileModal() { document.getElementById('editCompanyProfileModal').classList.add('hidden'); }
-async function handleProfilePhotosUpload(input) {
-for (const f of Array.from(input.files || [])) draftCompanyProfile.photos.push(await compressLogoImage(f, 640, 0.8));
-input.value = ''; renderDraftProfileMedia();
-}
-function removeDraftProfilePhoto(i) { draftCompanyProfile.photos.splice(i, 1); renderDraftProfileMedia(); }
-function handleProfilePdfUpload(input) {
-const f = input.files && input.files[0];
-if (!f) return;
-const r = new FileReader();
-r.onload = e => { draftCompanyProfile.pdf = { name: f.name, dataUrl: e.target.result }; renderDraftProfileMedia(); };
-r.readAsDataURL(f);
-}
-function removeProfilePdfAttachment() { draftCompanyProfile.pdf = null; renderDraftProfileMedia(); }
-async function saveCompanyProfileChanges() {
-const updated = normalizeCompanyProfile({
-title: document.getElementById('edit_prof_title').value.trim(),
-subtitle: document.getElementById('edit_prof_subtitle').value.trim(),
-intro: document.getElementById('edit_prof_intro').value.trim(),
-vision: document.getElementById('edit_prof_vision').value.trim(),
-person: document.getElementById('edit_prof_person').value.trim(),
-phone: document.getElementById('edit_prof_phone').value.trim(),
-email: document.getElementById('edit_prof_email').value.trim(),
-address: document.getElementById('edit_prof_address').value.trim(),
-photos: draftCompanyProfile.photos,
-pdf: draftCompanyProfile.pdf
-});
-setLocalCompanyProfileCache(updated); renderCompanyProfileUI();
-if (database) { try { await database.ref('companyProfileData').set(updated); } catch (e) {} }
-closeEditCompanyProfileModal();
-}
-async function resetCompanyProfileData() {
-if (!isAdminLoggedIn) return;
-const fresh = normalizeCompanyProfile(defaultCompanyProfile);
-setLocalCompanyProfileCache(fresh); renderCompanyProfileUI();
-if (database) { try { await database.ref('companyProfileData').set(fresh); } catch (e) {} }
+} catch (_) { return dataUrl; }
 }
 
-const defaultInvoiceCustomSettings = {
-heading: "SUPPLY INVOICE RECEIPT",
-footerNote: "Thank you for choosing Xperts Trading.",
-picture: "", picMode: "banner",
-showDo: true, showPayment: true, showStatus: true, showSignature: true
-};
-function normalizeInvoiceCustomSettings(raw) { return Object.assign({}, defaultInvoiceCustomSettings, raw || {}); }
+function normalizeInvoiceCustomSettings(raw) {
+return Object.assign({}, defaultInvoiceCustomSettings, (raw && typeof raw === 'object') ? raw : {});
+}
+
 function getStoredInvoiceCustomSettings() {
-try { const s = localStorage.getItem('invoice_custom_settings'); if (s) return normalizeInvoiceCustomSettings(JSON.parse(s)); } catch (e) {}
+try { const s = localStorage.getItem('invoice_custom_settings'); if (s) return normalizeInvoiceCustomSettings(JSON.parse(s)); } catch (_) {}
 return normalizeInvoiceCustomSettings(null);
 }
+
 let currentInvoiceSettings = getStoredInvoiceCustomSettings();
-let draftInvoicePicture = currentInvoiceSettings.picture || "";
+let draftInvoicePicture = currentInvoiceSettings.picture || '';
+
 function setLocalInvoiceCustomCache(cfg) {
 currentInvoiceSettings = normalizeInvoiceCustomSettings(cfg);
-try { localStorage.setItem('invoice_custom_settings', JSON.stringify(currentInvoiceSettings)); } catch (e) {}
+try { localStorage.setItem('invoice_custom_settings', JSON.stringify(currentInvoiceSettings)); } catch (_) {}
 }
-function renderInvoiceCustomSummary() {
-const cfg = normalizeInvoiceCustomSettings(currentInvoiceSettings);
-if (document.getElementById('adminInvoiceSummaryText')) document.getElementById('adminInvoiceSummaryText').innerText = cfg.heading;
-if (document.getElementById('adminInvoicePicSummary')) document.getElementById('adminInvoicePicSummary').innerText = Picture: ${cfg.picture ? 'Selected' : 'None'} • Mode: ${cfg.picMode};
-if (document.getElementById('invModalSubtitleLabel')) document.getElementById('invModalSubtitleLabel').innerText = cfg.heading;
+
+function getAdminPaymentSettings() {
+try { return JSON.parse(localStorage.getItem('admin_payment_settings')) || defaultPaymentSettings; } catch (_) { return defaultPaymentSettings; }
 }
-function renderDraftInvoicePicPreview() {
-const wrap = document.getElementById('draftInvoicePicPreviewWrap');
-if (draftInvoicePicture) { document.getElementById('draftInvoicePicPreview').src = draftInvoicePicture; wrap.classList.remove('hidden'); }
-else wrap.classList.add('hidden');
+
+function getCustomFuelFeedUrl() {
+try { return (localStorage.getItem('custom_fuel_feed_url') || '').trim(); } catch (_) { return ''; }
 }
-function openInvoiceCustomizeModal() {
-if (!isAdminLoggedIn) return;
-const cfg = normalizeInvoiceCustomSettings(currentInvoiceSettings);
-draftInvoicePicture = cfg.picture || "";
-document.getElementById('inv_edit_heading').value = cfg.heading;
-document.getElementById('inv_edit_footerNote').value = cfg.footerNote;
-document.getElementById('inv_edit_picMode').value = cfg.picMode;
-renderDraftInvoicePicPreview();
-document.getElementById('invoiceCustomizeModal').classList.remove('hidden');
+
+function getFuelFeedCandidates() {
+const customUrl = getCustomFuelFeedUrl();
+const urls = [NETLIFY_DIESEL_ENDPOINT];
+if (customUrl) {
+urls.push(customUrl);
+if (!customUrl.startsWith('/') && !customUrl.includes('allorigins.win') && !customUrl.includes('corsproxy.io')) {
+const enc = encodeURIComponent(customUrl);
+urls.push(https://api.allorigins.win/raw?url=${enc},https://corsproxy.io/?${enc});
 }
-function closeInvoiceCustomizeModal() { document.getElementById('invoiceCustomizeModal').classList.add('hidden'); }
-async function handleInvoicePictureUpload(input) {
-if (input.files && input.files[0]) { draftInvoicePicture = await compressLogoImage(input.files[0], 720, 0.82); renderDraftInvoicePicPreview(); }
 }
-function removeDraftInvoicePicture() { draftInvoicePicture = ""; renderDraftInvoicePicPreview(); }
-async function saveInvoiceCustomSettings() {
-const updated = normalizeInvoiceCustomSettings({
-heading: document.getElementById('inv_edit_heading').value.trim() || defaultInvoiceCustomSettings.heading,
-footerNote: document.getElementById('inv_edit_footerNote').value.trim() || defaultInvoiceCustomSettings.footerNote,
-picture: draftInvoicePicture,
-picMode: document.getElementById('inv_edit_picMode').value,
-showDo: document.getElementById('inv_toggle_do').checked,
-showPayment: document.getElementById('inv_toggle_payment').checked,
-showStatus: document.getElementById('inv_toggle_status').checked,
-showSignature: document.getElementById('inv_toggle_signature').checked
+TARGET_FUEL_PAGES.forEach((u) => {
+const enc = encodeURIComponent(u);
+urls.push(u, https://api.allorigins.win/raw?url=${enc},https://api.allorigins.win/get?url=${enc}, https://corsproxy.io/?${enc}`);
 });
-setLocalInvoiceCustomCache(updated); renderInvoiceCustomSummary();
-if (database) { try { await database.ref('invoiceCustomSettings').set(updated); } catch (e) {} }
-closeInvoiceCustomizeModal();
-}
-async function resetInvoiceCustomSettings() {
-if (!isAdminLoggedIn) return;
-const fresh = normalizeInvoiceCustomSettings(defaultInvoiceCustomSettings);
-setLocalInvoiceCustomCache(fresh); renderInvoiceCustomSummary();
-if (database) { try { await database.ref('invoiceCustomSettings').set(fresh); } catch (e) {} }
+return [...new Set(urls)];
 }
 
-let activeInvoiceOrderData = null;
-function openInvoiceForSelectedOrder() { if (activeSelectedOrderId && allOrdersCache[activeSelectedOrderId]) openInvoiceReceiptModal(activeSelectedOrderId); }
-function openInvoiceReceiptModal(orderId) {
-const order = allOrdersCache[orderId];
-if (!order) return;
-activeInvoiceOrderData = { id: orderId, ...order };
-const p = normalizeCompanyProfile(currentCompanyProfile);
-const cfg = normalizeInvoiceCustomSettings(currentInvoiceSettings);
-document.getElementById('invModalCompanyTitle').innerText = p.title;
-document.getElementById('invModalSubtitleLabel').innerText = cfg.heading;
-const totalAmt = Number(order.totalAmount || 0);
-const litersNum = Number(order.liters || 0);
-const paidAmt = Number(order.receivedAmount || 0);
-document.getElementById('invoiceReceiptBody').innerHTML = &lt;div class="flex justify-between border-b border-slate-800 pb-2"&gt;&lt;b&gt;${order.customerName}</b><span>${order.invoiceNumber || 'INV-' + String(orderId).slice(-5)}&lt;/span&gt;&lt;/div&gt; &lt;p&gt;Qty: ${litersNum} L • Total: <b>Rs. ${totalAmt.toLocaleString()}&lt;/b&gt;&lt;/p&gt; &lt;p&gt;Paid: Rs. ${paidAmt.toLocaleString()} • Due: <b>Rs. ${Math.max(0, totalAmt - paidAmt).toLocaleString()}&lt;/b&gt;&lt;/p&gt; &lt;p class="text-[10px] text-slate-400 italic"&gt;${cfg.footerNote}</p>
-; document.getElementById('invoiceReceiptModal').classList.remove('hidden'); } function closeInvoiceModal() { document.getElementById('invoiceReceiptModal').classList.add('hidden'); } function printInvoiceReceipt() { window.print(); } function downloadInvoiceReceipt() { if (!activeInvoiceOrderData || !window.jspdf) return; const { jsPDF } = window.jspdf; const pdf = new jsPDF(); pdf.text(``${currentCompanyProfile.title} - ${activeInvoiceOrderData.customerName}, 20, 20); pdf.text(Amount: Rs. ${Number(activeInvoiceOrderData.totalAmount || 0).toLocaleString()}, 20, 32);
-pdf.save(Invoice_${activeInvoiceOrderData.id}.pdf); } function formatPhoneForWhatsApp(p) { let d = String(p || '').replace(/[^0-9]/g, ''); if (d.startsWith('0')) d = '92' + d.slice(1); return d; } function shareInvoiceOnWhatsApp() { if (!activeInvoiceOrderData) return; const msg =Invoice for ${activeInvoiceOrderData.customerName}: Rs. ${Number(activeInvoiceOrderData.totalAmount || 0).toLocaleString()}; const wa = formatPhoneForWhatsApp(activeInvoiceOrderData.phone); window.open(wa ?https://wa.me/${wa}?text=${encodeURIComponent(msg)}:https://wa.me/?text=${encodeURIComponent(msg)}, '_blank');
-}
-function shareInvoiceOnEmail() {
-if (!activeInvoiceOrderData) return;
-window.location.href = mailto:?subject=Invoice&body=${encodeURIComponent(activeInvoiceOrderData.customerName + ' - Rs. ' + activeInvoiceOrderData.totalAmount)}`;
+function extractPayloadText(rawText) {
+if (!rawText) return '';
+try {
+const parsed = JSON.parse(rawText);
+if (typeof parsed === 'string') return parsed;
+if (parsed && typeof parsed.contents === 'string') return parsed.contents;
+return JSON.stringify(parsed);
+} catch (_) { return String(rawText); }
 }
 
-let customBrandLogoBase64 = localStorage.getItem('custom_brand_logo_base64') || null;
+function parseDieselRateFromText(rawText) {
+const payload = extractPayloadText(rawText);
+if (!payload) return null;
+try {
+const json = JSON.parse(payload);
+const candidate = json.diesel || json.hsd || json.highSpeedDiesel || json.hiCetaneDiesel || json.rate || json.price;
+const num = Number(String(candidate || '').replace(/[^0-9.]/g, ''));
+if (num >= 150 && num <= 800) return Math.round(num);
+} catch (_) {}
+const cleanText = String(payload).replace(/<[^>]+>/gi, ' ').replace(/\s+/g, ' ');
+const match = cleanText.match(/(?:hi-?cetane\sdiesel|high\sspeed\sdiesel|hsd|diesel)[^0-9]{0,55}(?:rs.?|pkr)?\s([2345]\d{2}(?:.\d+)?)/i);
+if (match && match[1]) {
+const parsed = Number(match[1]);
+if (parsed >= 150 && parsed <= 800) return Math.round(parsed);
+}
+return null;
+}
+
+function updateFuelSyncStatusLabel(text, isSuccess = true) {
+const custStatus = byId('fuelRateSyncStatus');
+if (custStatus) {
+custStatus.innerText = text;
+custStatus.className = isSuccess ? 'text-[10px] text-emerald-400 font-medium mt-0.5' : 'text-[10px] text-amber-400 font-medium mt-0.5';
+}
+setText('adminFuelAutoInfo', text);
+}
+
+async function fetchOnlineDieselPrice() {
+for (const url of getFuelFeedCandidates()) {
+try {
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 6000);
+const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+clearTimeout(timer);
+if (!res.ok) continue;
+const rate = parseDieselRateFromText(await res.text());
+if (rate) {
+lastOnlineFuelSource = url === NETLIFY_DIESEL_ENDPOINT ? 'Netlify Sync' : (url.includes('psopk.com') ? 'PSOPK' : 'Live Feed');
+return rate;
+}
+} catch (_) {}
+}
+return null;
+}
+
+window.syncOnlineFuelPrice = async function (notifyAdmin = false) {
+updateFuelSyncStatusLabel('Syncing live diesel rate...', true);
+const onlineRate = await fetchOnlineDieselPrice();
+if (onlineRate) {
+const changed = onlineRate !== ratePerLiter;
+ratePerLiter = onlineRate;
+try {
+localStorage.setItem('cached_diesel_rate', String(ratePerLiter));
+localStorage.setItem('cached_diesel_rate_ts', String(Date.now()));
+} catch () {}
+if (database && changed) {
+try { await database.ref('fuelRate').set(ratePerLiter); } catch () {}
+}
+updateRateUI();
+updateFuelSyncStatusLabel(``${lastOnlineFuelSource} Auto Rate, true); if (notifyAdmin && isAdminLoggedIn) showNotificationToast('Online Fuel Rate Synced',Rate: Rs. latex
+{ratePerLiter}/L`, 'admin'); return true; } let cached = 0; try { cached = Number(localStorage.getItem('cached_diesel_rate')); } catch (_) {} ratePerLiter = (cached &gt;= 150 && cached &lt;= 800) ? cached : DEFAULT_DIESEL_RATE; updateRateUI(); updateFuelSyncStatusLabel(`Active Rate Rs. 
+
+{ratePerLiter}/L`, false);
+return false;
+};
+
+function startAutoFuelRateSync() {
+let cached = 0;
+try { cached = Number(localStorage.getItem('cached_diesel_rate')); } catch (_) {}
+ratePerLiter = (cached >= 150 && cached <= 800) ? cached : DEFAULT_DIESEL_RATE;
+updateRateUI();
+window.syncOnlineFuelPrice(false);
+if (autoFuelSyncTimer) clearInterval(autoFuelSyncTimer);
+autoFuelSyncTimer = setInterval(() => window.syncOnlineFuelPrice(false), 30 * 60 * 1000);
+}
+
+function updateRateUI() {
+setHtml('displayRate', Rs. ${ratePerLiter}<span class="text-xs font-normal text-slate-400">/L</span>); setText('adminCurrentRateDisplay',Rs. ${ratePerLiter} / Liter);
+window.calculateTotal();
+}
+
+window.calculateTotal = function () {
+const liters = Number(byId('literInput')?.value || 0);
+setText('totalPrice', 'Rs. ' + (liters * ratePerLiter).toLocaleString());
+};
+window.setLiters = function (v) { const el = byId('literInput'); if (el) el.value = v; window.calculateTotal(); };
+window.updateFuelRate = function () {
+const r = prompt('New Diesel Rate:', ratePerLiter);
+if (r && !isNaN(r) && Number(r) > 0) {
+ratePerLiter = Math.round(Number(r));
+if (database) database.ref('fuelRate').set(ratePerLiter);
+updateRateUI();
+}
+};
+window.saveCustomFuelFeedUrl = function () {
+const val = (byId('customFuelFeedUrlInput')?.value || '').trim();
+try { localStorage.setItem('custom_fuel_feed_url', val); } catch () {}
+if (database) { try { database.ref('customFuelFeedUrl').set(val); } catch () {} }
+showNotificationToast('Feed URL Saved', val ? 'Custom feed saved.' : 'Custom feed cleared.', 'admin');
+window.syncOnlineFuelPrice(true);
+};
+
+function showNotificationToast(title, message, targetRole = 'admin') {
+setText('toastTitle', title);
+setText('toastMessage', message);
+showEl('notificationToast', true);
+playNotificationSound(targetRole);
+clearTimeout(window.toastTimeout);
+window.toastTimeout = setTimeout(() => showEl('notificationToast', false), 4000);
+}
+window.hideNotificationToast = () => showEl('notificationToast', false);
+
+function playNotificationSound(target = 'admin') {
+const src = target === 'admin' ? adminCustomAudioBase64 : customerCustomAudioBase64;
+if (src) { try { new Audio(src).play().catch(() => {}); } catch () {} }
+}
+window.testNotificationSound = (t) => { playNotificationSound(t); showNotificationToast('Testing Sound', 'Alert tone triggered.'); };
+window.toggleFcmNotificationSection = () => byId('fcmNotificationContent')?.classList.toggle('hidden');
+window.handleAdminCustomAudioUpload = (input) => {
+const f = input?.files?.[0];
+if (!f) return;
+const r = new FileReader();
+r.onload = (e) => { adminCustomAudioBase64 = e.target.result; try { localStorage.setItem('admin_custom_audio_base64', adminCustomAudioBase64); } catch () {} };
+r.readAsDataURL(f);
+};
+window.handleCustomerCustomAudioUpload = (input) => {
+const f = input?.files?.[0];
+if (!f) return;
+const r = new FileReader();
+r.onload = (e) => { customerCustomAudioBase64 = e.target.result; try { localStorage.setItem('cust_custom_audio_base64', customerCustomAudioBase64); } catch () {} };
+r.readAsDataURL(f);
+};
+window.saveFcmNotificationSettings = () => {
+try {
+localStorage.setItem('fcm_sound_notif_settings', JSON.stringify({
+sound: byId('toggle_master_sound')?.checked ?? true,
+preset: byId('adminPresetSoundSelect')?.value || 'default'
+}));
+} catch () {}
+};
+window.saveCustomerSoundSettings = () => {
+try {
+localStorage.setItem('cust_sound_settings', JSON.stringify({
+sound: byId('cust_sound_toggle')?.checked ?? true,
+preset: byId('custPresetSoundSelect')?.value || 'default'
+}));
+} catch (_) {}
+};
+
+function applyCustomBrandLogo() {
+['splashBrandLogoBox', 'headerBrandLogoBox', 'profileBrandLogoBox', 'adminLogoPreviewBox', 'invModalLogoBox'].forEach((id) => {
+const el = byId(id);
+if (!el) return;
+el.innerHTML = customBrandLogoBase64 ? <img src="${customBrandLogoBase64}" class="w-full h-full object-cover" alt="Logo">` : 'X';
+});
+}
+
 function compressLogoImage(file, maxSize = 256, quality = 0.82) {
 return new Promise((resolve, reject) => {
 const r = new FileReader();
-r.onload = e => {
+r.onload = (e) => {
 const img = new Image();
 img.onload = () => {
 let w = img.width, h = img.height;
@@ -1188,296 +1196,321 @@ const c = document.createElement('canvas'); c.width = w; c.height = h;
 c.getContext('2d').drawImage(img, 0, 0, w, h);
 resolve(c.toDataURL('image/jpeg', quality));
 };
-img.onerror = reject; img.src = e.target.result;
+img.onerror = reject;
+img.src = e.target.result;
 };
-r.onerror = reject; r.readAsDataURL(file);
-});
-}
-function setLocalLogoCache(d) {
-customBrandLogoBase64 = d || null;
-try { if (d) localStorage.setItem('custom_brand_logo_base64', d); else localStorage.removeItem('custom_brand_logo_base64'); } catch (e) {}
-}
-async function handleCustomBrandLogoUpload(input) {
-if (!input.files || !input.files[0]) return;
-const c = await compressLogoImage(input.files[0]);
-setLocalLogoCache(c); applyCustomBrandLogo();
-if (database) { try { await database.ref('customBrandLogo').set({ image: c, updatedAt: Date.now() }); } catch (e) {} }
-}
-async function resetCustomBrandLogo() {
-setLocalLogoCache(null); applyCustomBrandLogo();
-if (database) { try { await database.ref('customBrandLogo').remove(); } catch (e) {} }
-}
-function applyCustomBrandLogo() {
-['splashBrandLogoBox','headerBrandLogoBox','profileBrandLogoBox','adminLogoPreviewBox','invModalLogoBox'].forEach(id => {
-const el = document.getElementById(id);
-if (!el) return;
-el.innerHTML = customBrandLogoBase64 ? <img src="${customBrandLogoBase64}" class="w-full h-full object-cover">` : 'X';
+r.onerror = reject;
+r.readAsDataURL(file);
 });
 }
 
-if (database) {
-database.ref('customBrandLogo').on('value', s => {
-const v = s.val();
-setLocalLogoCache(v && v.image ? v.image : (typeof v === 'string' ? v : null));
+window.handleCustomBrandLogoUpload = async (input) => {
+const f = input?.files?.[0];
+if (!f) return;
+const c = await compressLogoImage(f);
+customBrandLogoBase64 = c;
+try { localStorage.setItem('custom_brand_logo_base64', c); } catch () {}
 applyCustomBrandLogo();
-});
-database.ref('companyProfileData').on('value', s => { if (s.val()) { setLocalCompanyProfileCache(s.val()); renderCompanyProfileUI(); } });
-database.ref('invoiceCustomSettings').on('value', s => { if (s.val()) { setLocalInvoiceCustomCache(s.val()); renderInvoiceCustomSummary(); } });
-database.ref('fuelRate').on('value', s => {
-const val = Number(s.val());
-if (val >= 150 && val <= 800) { ratePerLiter = val; updateRateUI(); }
-});
-database.ref('orders').on('value', s => { if (s.val()) { allOrdersCache = s.val(); refreshAllViews(); } });
+if (database) { try { await database.ref('customBrandLogo').set({ image: c, updatedAt: Date.now() }); } catch () {} }
+};
+window.resetCustomBrandLogo = async () => {
+customBrandLogoBase64 = null;
+try { localStorage.removeItem('custom_brand_logo_base64'); } catch () {}
+applyCustomBrandLogo();
+if (database) { try { await database.ref('customBrandLogo').remove(); } catch () {} }
+};
+
+function renderCompanyProfileUI() {
+const p = normalizeCompanyProfile(currentCompanyProfile);
+['title', 'subtitle', 'intro', 'vision', 'person', 'phone', 'email', 'address'].forEach((k) => setText('display_prof_' + k, p[k]));
+const gGrid = byId('display_prof_galleryGrid');
+if (gGrid) {
+showEl('display_prof_gallerySection', p.photos.length > 0);
+gGrid.innerHTML = p.photos.map((src) => <img src="${src}" class="w-full aspect-video object-cover rounded-xl" alt="Gallery">).join(''); } if (p.pdf && p.pdf.dataUrl) { const url = createPdfBlobUrlFromDataUrl(p.pdf.dataUrl); showEl('display_prof_pdfSection', true); setText('display_prof_pdfName', p.pdf.name || 'Company_Profile.pdf'); const vLink = byId('display_prof_pdfViewLink'); if (vLink) vLink.href = url; const dLink = byId('display_prof_pdfDownloadLink'); if (dLink) dLink.href = url; } else { showEl('display_prof_pdfSection', false); } setText('adminProfileSummaryText',{p.person}); setText('adminProfileMediaSummary',Photos: {p.pdf ? p.pdf.name : 'None'}`);
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-try {
-applyCustomBrandLogo();
+function renderDraftProfileMedia() {
+setText('editProfilePhotoCount', ${draftCompanyProfile.photos.length} photo(s)); setHtml('editProfilePhotosPreview', draftCompanyProfile.photos.map((src, i) =&gt;
+<div class="relative aspect-square rounded-lg overflow-hidden"><img src="${src}" class="w-full h-full object-cover" alt="Draft"&gt;&lt;button type="button" onclick="removeDraftProfilePhoto(${i})" class="absolute top-1 right-1 bg-red-600 text-white w-5 h-5 rounded-full text-[10px]">x</button></div>
+`).join(''));
+showEl('editProfilePdfBadge', Boolean(draftCompanyProfile.pdf));
+if (draftCompanyProfile.pdf) setText('editProfilePdfName', draftCompanyProfile.pdf.name);
+}
+
+window.openEditCompanyProfileModal = () => {
+if (!isAdminLoggedIn) return;
+draftCompanyProfile = normalizeCompanyProfile(JSON.parse(JSON.stringify(currentCompanyProfile)));
+['title', 'subtitle', 'intro', 'vision', 'person', 'phone', 'email', 'address'].forEach((k) => {
+const el = byId('edit_prof_' + k); if (el) el.value = draftCompanyProfile[k];
+});
+renderDraftProfileMedia();
+showEl('editCompanyProfileModal', true);
+};
+window.closeEditCompanyProfileModal = () => showEl('editCompanyProfileModal', false);
+window.handleProfilePhotosUpload = async (input) => {
+for (const f of Array.from(input?.files || [])) draftCompanyProfile.photos.push(await compressLogoImage(f, 640, 0.8));
+if (input) input.value = '';
+renderDraftProfileMedia();
+};
+window.removeDraftProfilePhoto = (i) => { draftCompanyProfile.photos.splice(i, 1); renderDraftProfileMedia(); };
+window.handleProfilePdfUpload = (input) => {
+const f = input?.files?.[0];
+if (!f) return;
+const r = new FileReader();
+r.onload = (e) => { draftCompanyProfile.pdf = { name: f.name, dataUrl: e.target.result }; renderDraftProfileMedia(); };
+r.readAsDataURL(f);
+};
+window.removeProfilePdfAttachment = () => { draftCompanyProfile.pdf = null; renderDraftProfileMedia(); };
+window.saveCompanyProfileChanges = async () => {
+const updated = normalizeCompanyProfile({
+title: byId('edit_prof_title')?.value.trim(),
+subtitle: byId('edit_prof_subtitle')?.value.trim(),
+intro: byId('edit_prof_intro')?.value.trim(),
+vision: byId('edit_prof_vision')?.value.trim(),
+person: byId('edit_prof_person')?.value.trim(),
+phone: byId('edit_prof_phone')?.value.trim(),
+email: byId('edit_prof_email')?.value.trim(),
+address: byId('edit_prof_address')?.value.trim(),
+photos: draftCompanyProfile.photos,
+pdf: draftCompanyProfile.pdf
+});
+setLocalCompanyProfileCache(updated);
 renderCompanyProfileUI();
-renderInvoiceCustomSummary();
-loadCustomFuelFeedInput();
-loadAdminPaymentSettings();
-loadAdminWhatsAppSettings();
-loadCustomAdminPinSetting();
-onLocationDropdownChange();
-initSignaturePad();
-startAutoFuelRateSync();
-refreshAllViews();
-} catch (e) {}
-clearTimeout(splashSafetyTimer);
-setTimeout(dismissSplashScreen, 400);
+if (database) { try { await database.ref('companyProfileData').set(updated); } catch () {} }
+window.closeEditCompanyProfileModal();
+};
+window.resetCompanyProfileData = async () => {
+if (!isAdminLoggedIn) return;
+const fresh = normalizeCompanyProfile(defaultCompanyProfile);
+setLocalCompanyProfileCache(fresh);
+renderCompanyProfileUI();
+if (database) { try { await database.ref('companyProfileData').set(fresh); } catch () {} }
+};
+window.toggleInlinePdfPreview = () => {
+const p = normalizeCompanyProfile(currentCompanyProfile);
+if (!p.pdf || !p.pdf.dataUrl) return;
+const box = byId('display_prof_pdfViewerBox');
+const frame = byId('display_prof_pdfFrame');
+if (!box || !frame) return;
+if (box.classList.contains('hidden')) { frame.src = activePdfBlobUrl || createPdfBlobUrlFromDataUrl(p.pdf.dataUrl); box.classList.remove('hidden'); }
+else { box.classList.add('hidden'); frame.src = ''; }
+};
+
+function renderInvoiceCustomSummary() {
+const cfg = normalizeInvoiceCustomSettings(currentInvoiceSettings);
+setText('adminInvoiceSummaryText', cfg.heading);
+setText('adminInvoicePicSummary', Picture:${cfg.picture ? 'Selected' : 'None'} • Mode: ${cfg.picMode});
+setText('invModalSubtitleLabel', cfg.heading);
+}
+function renderDraftInvoicePicPreview() {
+const img = byId('draftInvoicePicPreview');
+if (img && draftInvoicePicture) img.src = draftInvoicePicture;
+showEl('draftInvoicePicPreviewWrap', Boolean(draftInvoicePicture));
+}
+window.openInvoiceCustomizeModal = () => {
+if (!isAdminLoggedIn) return;
+const cfg = normalizeInvoiceCustomSettings(currentInvoiceSettings);
+draftInvoicePicture = cfg.picture || '';
+if (byId('inv_edit_heading')) byId('inv_edit_heading').value = cfg.heading;
+if (byId('inv_edit_footerNote')) byId('inv_edit_footerNote').value = cfg.footerNote;
+if (byId('inv_edit_picMode')) byId('inv_edit_picMode').value = cfg.picMode;
+renderDraftInvoicePicPreview();
+showEl('invoiceCustomizeModal', true);
+};
+window.closeInvoiceCustomizeModal = () => showEl('invoiceCustomizeModal', false);
+window.handleInvoicePictureUpload = async (input) => {
+if (input?.files?.[0]) { draftInvoicePicture = await compressLogoImage(input.files[0], 720, 0.82); renderDraftInvoicePicPreview(); }
+};
+window.removeDraftInvoicePicture = () => { draftInvoicePicture = ''; renderDraftInvoicePicPreview(); };
+window.saveInvoiceCustomSettings = async () => {
+const updated = normalizeInvoiceCustomSettings({
+heading: byId('inv_edit_heading')?.value.trim() || defaultInvoiceCustomSettings.heading,
+footerNote: byId('inv_edit_footerNote')?.value.trim() || defaultInvoiceCustomSettings.footerNote,
+picture: draftInvoicePicture,
+picMode: byId('inv_edit_picMode')?.value || 'banner',
+showDo: byId('inv_toggle_do')?.checked ?? true,
+showPayment: byId('inv_toggle_payment')?.checked ?? true,
+showStatus: byId('inv_toggle_status')?.checked ?? true,
+showSignature: byId('inv_toggle_signature')?.checked ?? true
 });
-
-let adminCustomAudioBase64 = localStorage.getItem('admin_custom_audio_base64') || null;
-let customerCustomAudioBase64 = localStorage.getItem('cust_custom_audio_base64') || null;
-function toggleFcmNotificationSection() { document.getElementById('fcmNotificationContent').classList.toggle('hidden'); }
-function handleAdminCustomAudioUpload(input) {
-if (input.files && input.files[0]) { const r = new FileReader(); r.onload = e => { adminCustomAudioBase64 = e.target.result; localStorage.setItem('admin_custom_audio_base64', adminCustomAudioBase64); }; r.readAsDataURL(input.files[0]); }
-}
-function handleCustomerCustomAudioUpload(input) {
-if (input.files && input.files[0]) { const r = new FileReader(); r.onload = e => { customerCustomAudioBase64 = e.target.result; localStorage.setItem('cust_custom_audio_base64', customerCustomAudioBase64); }; r.readAsDataURL(input.files[0]); }
-}
-function saveFcmNotificationSettings() {
-localStorage.setItem('fcm_sound_notif_settings', JSON.stringify({
-sound: document.getElementById('toggle_master_sound')?.checked ?? true,
-preset: document.getElementById('adminPresetSoundSelect')?.value || 'default'
-}));
-}
-function saveCustomerSoundSettings() {
-localStorage.setItem('cust_sound_settings', JSON.stringify({
-sound: document.getElementById('cust_sound_toggle')?.checked ?? true,
-preset: document.getElementById('custPresetSoundSelect')?.value || 'default'
-}));
-}
-function playNotificationSound(target = 'admin') {
-const src = target === 'admin' ? adminCustomAudioBase64 : customerCustomAudioBase64;
-if (src) { try { new Audio(src).play().catch(() => {}); } catch (e) {} }
-}
-function testNotificationSound(target) { playNotificationSound(target); showNotificationToast("Testing Sound", "Alert tone triggered."); }
-
-let ratePerLiter = DEFAULT_DIESEL_RATE;
-let isAdminLoggedIn = false;
-let activeSelectedCustomer = "";
-let activeSelectedOrderId = null;
-let currentAdminOrderTab = 'active';
-let activeSigningOrderId = null;
-let activeCustomerPayTab = 'cod';
-let transportExpensesList = [{ id: "exp_1", tanker: "Tanker T-8812", type: "Tanker Rent", amount: 15000, timestamp: Date.now() }];
-let defaultPaymentSettings = {
-bank: { status: "available", acc: "0123-79001234-01", iban: "PK36MEZN000123456789" },
-easypaisa: { status: "available", acc: "0344-1122334" },
-jazzcash: { status: "available", acc: "0300-9988776" },
-raast: { status: "available", acc: "0344-1122334" }
+setLocalInvoiceCustomCache(updated);
+renderInvoiceCustomSummary();
+if (database) { try { await database.ref('invoiceCustomSettings').set(updated); } catch () {} }
+window.closeInvoiceCustomizeModal();
 };
-function getAdminPaymentSettings() {
-try { return JSON.parse(localStorage.getItem('admin_payment_settings')) || defaultPaymentSettings; } catch (e) { return defaultPaymentSettings; }
-}
-function loadAdminWhatsAppSettings() {
-const el = document.getElementById('adminWhatsAppInput');
-if (el) el.value = localStorage.getItem('admin_wa_number') || '923001234567';
-}
-function saveAdminWhatsAppSettings() {
-localStorage.setItem('admin_wa_number', document.getElementById('adminWhatsAppInput').value.trim());
-localStorage.setItem('admin_wa_enabled', document.getElementById('whatsappToggle').checked);
-}
-function loadCustomAdminPinSetting() {
-const el = document.getElementById('customAdminPinInput');
-if (el) el.value = localStorage.getItem('admin_custom_pin') || '';
-}
-function saveCustomAdminPin() { localStorage.setItem('admin_custom_pin', document.getElementById('customAdminPinInput').value.trim()); alert("Saved!"); }
-function getDynamicAdminPassword() { const d = new Date(); return String(d.getDate() + d.getMonth() + 1 + 10) + "86"; }
-function openAdminPaymentModal() {
-const s = getAdminPaymentSettings();
-pay_bank_status.value = s.bank.status; pay_bank_acc.value = s.bank.acc; pay_bank_iban.value = s.bank.iban;
-pay_ep_status.value = s.easypaisa.status; pay_ep_acc.value = s.easypaisa.acc;
-pay_jc_status.value = s.jazzcash.status; pay_jc_acc.value = s.jazzcash.acc;
-pay_raast_status.value = s.raast.status; pay_raast_acc.value = s.raast.acc;
-document.getElementById('adminPaymentModal').classList.remove('hidden');
-}
-function closeAdminPaymentModal() { document.getElementById('adminPaymentModal').classList.add('hidden'); }
-function saveAdminPaymentSettings() {
-const s = {
-bank: { status: pay_bank_status.value, acc: pay_bank_acc.value.trim(), iban: pay_bank_iban.value.trim() },
-easypaisa: { status: pay_ep_status.value, acc: pay_ep_acc.value.trim() },
-jazzcash: { status: pay_jc_status.value, acc: pay_jc_acc.value.trim() },
-raast: { status: pay_raast_status.value, acc: pay_raast_acc.value.trim() }
+window.resetInvoiceCustomSettings = async () => {
+if (!isAdminLoggedIn) return;
+const fresh = normalizeInvoiceCustomSettings(defaultInvoiceCustomSettings);
+setLocalInvoiceCustomCache(fresh);
+renderInvoiceCustomSummary();
+if (database) { try { await database.ref('invoiceCustomSettings').set(fresh); } catch () {} }
 };
-localStorage.setItem('admin_payment_settings', JSON.stringify(s));
-if (database) database.ref('adminPaymentSettings').set(s);
-closeAdminPaymentModal(); loadAdminPaymentSettings();
-}
+
+window.openInvoiceForSelectedOrder = () => { if (activeSelectedOrderId && allOrdersCache[activeSelectedOrderId]) window.openInvoiceReceiptModal(activeSelectedOrderId); };
+window.openInvoiceReceiptModal = (orderId) => {
+const order = allOrdersCache[orderId];
+if (!order) return;
+activeInvoiceOrderData = Object.assign({ id: orderId }, order);
+const p = normalizeCompanyProfile(currentCompanyProfile);
+const cfg = normalizeInvoiceCustomSettings(currentInvoiceSettings);
+setText('invModalCompanyTitle', p.title);
+setText('invModalSubtitleLabel', cfg.heading);
+const totalAmt = Number(order.totalAmount || 0);
+const paidAmt = Number(order.receivedAmount || 0);
+setHtml('invoiceReceiptBody', &lt;div class="flex justify-between border-b border-slate-800 pb-2"&gt;&lt;b&gt;${order.customerName}</b><span>{Number(order.liters || 0)} L • Total: <b>Rs. {paidAmt.toLocaleString()} • Due: <b>Rs. {cfg.footerNote}</p>
+); showEl('invoiceReceiptModal', true); }; window.closeInvoiceModal = () =&gt; showEl('invoiceReceiptModal', false); window.printInvoiceReceipt = () =&gt; window.print(); window.downloadInvoiceReceipt = () =&gt; { if (!activeInvoiceOrderData || !window.jspdf) return; const pdf = new window.jspdf.jsPDF(); pdf.text({activeInvoiceOrderData.customerName}, 20, 20); pdf.text(Amount: Rs. latex
+{Number(activeInvoiceOrderData.totalAmount || 0).toLocaleString()}`, 20, 32); pdf.save(`Invoice_
+
+{activeInvoiceOrderData.id}.pdf); }; window.shareInvoiceOnWhatsApp = () =&gt; { if (!activeInvoiceOrderData) return; const msg =Invoice for {Number(activeInvoiceOrderData.totalAmount || 0).toLocaleString()}; let d = String(activeInvoiceOrderData.phone || '').replace(/[^0-9]/g, ''); if (d.startsWith('0')) d = '92' + d.slice(1); window.open(d ?https://wa.me/{encodeURIComponent(msg)}:https://wa.me/?text=latex
+{encodeURIComponent(msg)}`, '_blank'); }; window.shareInvoiceOnEmail = () =&gt; { if (!activeInvoiceOrderData) return; window.location.href = `mailto:?subject=Invoice&body=
+
+{encodeURIComponent(activeInvoiceOrderData.customerName + ' - Rs. ' + activeInvoiceOrderData.totalAmount)}`;
+};
+
 function loadAdminPaymentSettings() {
 const s = getAdminPaymentSettings();
-const p = document.getElementById('adminPaymentSummaryPreview');
-if (p) p.innerHTML = <div class="bg-slate-950 p-2 rounded"&gt;Bank: ${s.bank.acc}</div><div class="bg-slate-950 p-2 rounded">EasyPaisa: ${s.easypaisa.acc}&lt;/div&gt;&lt;div class="bg-slate-950 p-2 rounded"&gt;JazzCash: ${s.jazzcash.acc}</div><div class="bg-slate-950 p-2 rounded">Raast: ${s.raast.acc}&lt;/div>;
-const c = document.getElementById('customerAccountsList');
-if (c) c.innerHTML = <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800"&gt;Bank: ${s.bank.acc}</div><div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">EasyPaisa: ${s.easypaisa.acc}&lt;/div>;
+setHtml('adminPaymentSummaryPreview', <div class="bg-slate-950 p-2 rounded"&gt;Bank: ${s.bank.acc}</div><div class="bg-slate-950 p-2 rounded">EasyPaisa: ${s.easypaisa.acc}&lt;/div&gt;&lt;div class="bg-slate-950 p-2 rounded"&gt;JazzCash: ${s.jazzcash.acc}</div><div class="bg-slate-950 p-2 rounded">Raast: ${s.raast.acc}&lt;/div>);
+setHtml('customerAccountsList', <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800"&gt;Bank: ${s.bank.acc}</div><div class="bg-slate-900 p-2.5 rounded-xl border border-slate-800">EasyPaisa: ${s.easypaisa.acc}&lt;/div>);
 }
-
-function openSettingsParametersModal() { if (isAdminLoggedIn) document.getElementById('settingsParametersModal').classList.remove('hidden'); }
-function closeSettingsParametersModal() { document.getElementById('settingsParametersModal').classList.add('hidden'); }
-function switchParamTab(t) {
-paramTabContent_customer.classList.toggle('hidden', t !== 'customer');
-paramTabContent_admin.classList.toggle('hidden', t !== 'admin');
-}
-function updateParameterState() {
-document.querySelectorAll('[id^="toggle_"]').forEach(el => {
-const sec = document.getElementById('param_' + el.id.replace('toggle_', ''));
-if (sec) sec.style.display = el.checked ? '' : 'none';
-});
-}
-
-let allOrdersCache = {
-demo_1: { customerName: "Al-Karam Weaving Unit", phone: "0300-1112233", material: "High Speed Diesel (HSD)", liters: "1000", location: "SITE, Karachi", paymentMode: "Bank Transfer", totalAmount: 341000, receivedAmount: 341000, deliveryStatus: "Delivered", isDelivered: true, isCancelled: false, timestamp: Date.now() - 86400000 },
-demo_2: { customerName: "Karachi Foods Ltd", phone: "0321-4445566", material: "High Speed Diesel (HSD)", liters: "500", location: "Korangi, Karachi", paymentMode: "JazzCash", totalAmount: 170500, receivedAmount: 0, deliveryStatus: "On The Way", isDelivered: false, isCancelled: false, timestamp: Date.now() - 3600000 }
+window.openAdminPaymentModal = () => {
+const s = getAdminPaymentSettings();
+if (byId('pay_bank_status')) byId('pay_bank_status').value = s.bank.status;
+if (byId('pay_bank_acc')) byId('pay_bank_acc').value = s.bank.acc;
+if (byId('pay_bank_iban')) byId('pay_bank_iban').value = s.bank.iban;
+if (byId('pay_ep_status')) byId('pay_ep_status').value = s.easypaisa.status;
+if (byId('pay_ep_acc')) byId('pay_ep_acc').value = s.easypaisa.acc;
+if (byId('pay_jc_status')) byId('pay_jc_status').value = s.jazzcash.status;
+if (byId('pay_jc_acc')) byId('pay_jc_acc').value = s.jazzcash.acc;
+if (byId('pay_raast_status')) byId('pay_raast_status').value = s.raast.status;
+if (byId('pay_raast_acc')) byId('pay_raast_acc').value = s.raast.acc;
+showEl('adminPaymentModal', true);
+};
+window.closeAdminPaymentModal = () => showEl('adminPaymentModal', false);
+window.saveAdminPaymentSettings = () => {
+const s = {
+bank: { status: byId('pay_bank_status')?.value || 'available', acc: (byId('pay_bank_acc')?.value || '').trim(), iban: (byId('pay_bank_iban')?.value || '').trim() },
+easypaisa: { status: byId('pay_ep_status')?.value || 'available', acc: (byId('pay_ep_acc')?.value || '').trim() },
+jazzcash: { status: byId('pay_jc_status')?.value || 'available', acc: (byId('pay_jc_acc')?.value || '').trim() },
+raast: { status: byId('pay_raast_status')?.value || 'available', acc: (byId('pay_raast_acc')?.value || '').trim() }
+};
+try { localStorage.setItem('admin_payment_settings', JSON.stringify(s)); } catch (_) {}
+if (database) database.ref('adminPaymentSettings').set(s);
+window.closeAdminPaymentModal();
+loadAdminPaymentSettings();
 };
 
-function showNotificationToast(title, message, targetRole = 'admin') {
-toastTitle.innerText = title; toastMessage.innerText = message;
-notificationToast.classList.remove('hidden');
-playNotificationSound(targetRole);
-clearTimeout(window.toastTimeout);
-window.toastTimeout = setTimeout(hideNotificationToast, 4000);
-}
-function hideNotificationToast() { notificationToast.classList.add('hidden'); }
+window.saveAdminWhatsAppSettings = () => {
+try {
+localStorage.setItem('admin_wa_number', (byId('adminWhatsAppInput')?.value || '').trim());
+localStorage.setItem('admin_wa_enabled', String(byId('whatsappToggle')?.checked ?? true));
+} catch () {}
+};
+window.saveCustomAdminPin = () => {
+try { localStorage.setItem('admin_custom_pin', (byId('customAdminPinInput')?.value || '').trim()); } catch () {}
+alert('Saved!');
+};
+function getDynamicAdminPassword() { const d = new Date(); return String(d.getDate() + d.getMonth() + 1 + 10) + '86'; }
 
-function addTransportExpense() {
-const amt = Number(expenseAmount.value);
-if (!amt) return;
-const exp = { id: 'exp_' + Date.now(), tanker: expenseTankerNo.value || 'Tanker', type: expenseType.value, amount: amt };
-if (database) database.ref('expenses').push(exp); else transportExpensesList.push(exp);
-expenseTankerNo.value = ''; expenseAmount.value = ''; renderTransportExpenses();
-}
-function deleteExpense(id) {
-if (database) database.ref('expenses/' + id).remove();
-else transportExpensesList = transportExpensesList.filter(e => e.id !== id);
-renderTransportExpenses();
-}
-function renderTransportExpenses() {
-const totalExp = transportExpensesList.reduce((a, b) => a + Number(b.amount || 0), 0);
-expenseListContainer.innerHTML = transportExpensesList.map(e => <div class="bg-slate-900 p-2 rounded-xl flex justify-between"&gt;&lt;span&gt;${e.tanker} (${e.type})&lt;/span&gt;&lt;span&gt;Rs. ${Number(e.amount).toLocaleString()} <button type="button" onclick="deleteExpense('${e.id}')" class="text-red-500 ml-2"&gt;x&lt;/button&gt;&lt;/span&gt;&lt;/div>).join('');
-totalExpenseDisplay.innerText = "Rs. " + totalExp.toLocaleString();
-const rev = Object.values(allOrdersCache).filter(o => o && !o.isCancelled).reduce((a, b) => a + Number(b.totalAmount || 0), 0);
-const net = rev - totalExp;
-netProfitDisplay.innerText = plTotalRevenue.innerText = modalPlRev.innerText = "Rs. " + rev.toLocaleString();
-plTotalExpenses.innerText = modalPlExp.innerText = "Rs. " + totalExp.toLocaleString();
-plNetMargin.innerText = modalPlNet.innerText = netProfitDisplay.innerText = "Rs. " + net.toLocaleString();
-}
-function openPLReportModal() { plReportModal.classList.remove('hidden'); }
-function closePLReportModal() { plReportModal.classList.add('hidden'); }
-
-let signCanvas, signCtx, isDrawing = false;
-function initSignaturePad() {
-signCanvas = document.getElementById('signatureCanvas');
-if (!signCanvas) return;
-signCtx = signCanvas.getContext('2d');
-signCanvas.width = signCanvas.offsetWidth || 320; signCanvas.height = 176;
-signCtx.strokeStyle = '#38bdf8'; signCtx.lineWidth = 2.5;
-const pos = e => { const r = signCanvas.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return { x: t.clientX - r.left, y: t.clientY - r.top }; };
-signCanvas.onmousedown = e => { isDrawing = true; signCtx.beginPath(); const p = pos(e); signCtx.moveTo(p.x, p.y); };
-signCanvas.onmousemove = e => { if (!isDrawing) return; const p = pos(e); signCtx.lineTo(p.x, p.y); signCtx.stroke(); };
-signCanvas.onmouseup = () => isDrawing = false;
-}
-function openSignatureModal(id) { activeSigningOrderId = id; signatureModal.classList.remove('hidden'); }
-function clearSignatureCanvas() { if (signCtx) signCtx.clearRect(0, 0, signCanvas.width, signCanvas.height); }
-function saveDeliverySignature() {
-if (!activeSigningOrderId) return;
-const sig = signCanvas.toDataURL('image/png');
-if (database) database.ref('orders/' + activeSigningOrderId).update({ isDelivered: true, deliveryStatus: 'Delivered', deliverySignature: sig });
-else { allOrdersCache[activeSigningOrderId].isDelivered = true; allOrdersCache[activeSigningOrderId].deliverySignature = sig; }
-signatureModal.classList.add('hidden'); refreshAllViews();
-}
-function viewSignatureProof(id) {
-if (allOrdersCache[id]?.deliverySignature) { signatureProofImg.src = allOrdersCache[id].deliverySignature; viewSignModal.classList.remove('hidden'); }
-}
-
-function switchCustomerPayTab(t) {
-activeCustomerPayTab = t;
-['cod','cheque','loan','credit'].forEach(k => document.getElementById('custPayTab_' + k).classList.toggle('hidden', k !== t));
-}
-function switchAdminOrderTab(t) { currentAdminOrderTab = t; renderAdminOrdersList(allOrdersCache); }
-function sendDirectWhatsAppToCustomer() { window.open(https://wa.me/?text=${encodeURIComponent('Order update for ' + activeSelectedCustomer)}, '_blank'); } function onLocationDropdownChange() { if (locationSelect.value !== 'Other') customLocationInput.value = locationSelect.value + ', Karachi'; else customLocationInput.value = ''; } function updateRateUI() { displayRate.innerHTML =Rs. ${ratePerLiter}&lt;span class="text-xs font-normal text-slate-400"&gt;/L&lt;/span>;
-adminCurrentRateDisplay.innerText = Rs. ${ratePerLiter} / Liter`;
-calculateTotal();
-}
-function updateFuelRate() {
-const r = prompt("New Diesel Rate:", ratePerLiter);
-if (r && !isNaN(r) && r > 0) { ratePerLiter = Math.round(Number(r)); if (database) database.ref('fuelRate').set(ratePerLiter); updateRateUI(); }
-}
-function setLiters(v) { literInput.value = v; calculateTotal(); }
-function calculateTotal() { totalPrice.innerText = 'Rs. ' + ((literInput.value || 0) * ratePerLiter).toLocaleString(); }
-
-function openAdminLogin() {
-const pass = prompt("Enter Admin Password / PIN:");
+window.openAdminLogin = () => {
+const pass = prompt('Enter Admin Password / PIN:');
 if (pass === null) return;
-const pin = localStorage.getItem('admin_custom_pin') || '';
+let pin = '';
+try { pin = localStorage.getItem('admin_custom_pin') || ''; } catch (_) {}
 if ((pin && pass === pin) || pass === getDynamicAdminPassword()) {
 isAdminLoggedIn = true;
-customerView.classList.add('hidden'); supplierView.classList.remove('hidden'); adminNavBtn.classList.add('hidden');
+showEl('customerView', false);
+showEl('supplierView', true);
+showEl('adminNavBtn', false);
 refreshAllViews();
-} else alert("Incorrect password!");
-}
-function logoutAdmin() { isAdminLoggedIn = false; supplierView.classList.add('hidden'); customerView.classList.remove('hidden'); adminNavBtn.classList.remove('hidden'); }
+} else alert('Incorrect password!');
+};
+window.logoutAdmin = () => {
+isAdminLoggedIn = false;
+showEl('supplierView', false);
+showEl('customerView', true);
+showEl('adminNavBtn', true);
+};
 
-function onCustomerNameInput() { checkCustomerLedger(); renderCustomerMyOrders(); }
-function placeOrder() {
-const name = custName.value.trim(), loc = customLocationInput.value.trim();
-if (!name || !loc) { alert("Enter company name and location."); return; }
+window.openSettingsParametersModal = () => { if (isAdminLoggedIn) showEl('settingsParametersModal', true); };
+window.closeSettingsParametersModal = () => showEl('settingsParametersModal', false);
+window.switchParamTab = (t) => {
+showEl('paramTabContent_customer', t === 'customer');
+showEl('paramTabContent_admin', t === 'admin');
+};
+window.updateParameterState = () => {
+document.querySelectorAll('[id^="toggle_"]').forEach((el) => {
+const sec = byId('param_' + el.id.replace('toggle_', ''));
+if (sec) sec.style.display = el.checked ? '' : 'none';
+});
+};
+
+window.switchCustomerPayTab = (t) => {
+activeCustomerPayTab = t;
+['cod', 'cheque', 'loan', 'credit'].forEach((k) => showEl('custPayTab_' + k, k === t));
+};
+window.switchAdminOrderTab = (t) => { currentAdminOrderTab = t; renderAdminOrdersList(allOrdersCache); };
+window.onLocationDropdownChange = () => {
+const sel = byId('locationSelect')?.value;
+const inp = byId('customLocationInput');
+if (!inp) return;
+inp.value = (sel && sel !== 'Other') ? ${sel}, Karachi` : '';
+};
+window.onCustomerNameInput = () => { checkCustomerLedger(); renderCustomerMyOrders(); };
+
+window.placeOrder = () => {
+const name = (byId('custName')?.value || '').trim();
+const loc = (byId('customLocationInput')?.value || '').trim();
+if (!name || !loc) { alert('Enter company name and location.'); return; }
+const liters = Number(byId('literInput')?.value || 500);
 const order = {
-customerName: name, phone: custPhone.value.trim() || 'N/A', material: 'High Speed Diesel (HSD)',
-liters: literInput.value || 500, location: loc, paymentMode: paymentMode.value,
-totalAmount: (literInput.value || 500) * ratePerLiter, receivedAmount: 0,
-deliveryStatus: 'Booking Successful', isDelivered: false, isCancelled: false, timestamp: Date.now()
+customerName: name,
+phone: (byId('custPhone')?.value || '').trim() || 'N/A',
+material: 'High Speed Diesel (HSD)',
+liters: String(liters),
+location: loc,
+paymentMode: byId('paymentMode')?.value || 'COD',
+totalAmount: liters * ratePerLiter,
+receivedAmount: 0,
+deliveryStatus: 'Booking Successful',
+isDelivered: false,
+isCancelled: false,
+timestamp: Date.now()
 };
 if (database) database.ref('orders').push(order); else allOrdersCache['order_' + Date.now()] = order;
-showNotificationToast("Booking Successful!", "Order placed.", 'customer');
+showNotificationToast('Booking Successful!', 'Order placed.', 'customer');
 refreshAllViews();
-}
-function cancelOrderByCustomer(id) {
+};
+window.cancelOrderByCustomer = (id) => {
 if (database) database.ref('orders/' + id).update({ isCancelled: true, deliveryStatus: 'Cancelled' });
-else allOrdersCache[id].isCancelled = true;
+else if (allOrdersCache[id]) allOrdersCache[id].isCancelled = true;
 refreshAllViews();
-}
-function adminSetOnTheWay(id) { if (database) database.ref('orders/' + id).update({ deliveryStatus: 'On The Way' }); else allOrdersCache[id].deliveryStatus = 'On The Way'; refreshAllViews(); }
-function adminSetDelivered(id) { if (database) database.ref('orders/' + id).update({ deliveryStatus: 'Delivered', isDelivered: true }); else { allOrdersCache[id].deliveryStatus = 'Delivered'; allOrdersCache[id].isDelivered = true; } refreshAllViews(); }
-function saveAdminDoNumber() { if (activeSelectedOrderId && database) database.ref('orders/' + activeSelectedOrderId).update({ doNumber: modalDoInput.value.trim() }); }
-function saveAdminInvoiceNumber() { if (activeSelectedOrderId && database) database.ref('orders/' + activeSelectedOrderId).update({ invoiceNumber: modalInvoiceInput.value.trim() }); }
+};
+window.adminSetOnTheWay = (id) => { if (database) database.ref('orders/' + id).update({ deliveryStatus: 'On The Way' }); else if (allOrdersCache[id]) allOrdersCache[id].deliveryStatus = 'On The Way'; refreshAllViews(); };
+window.adminSetDelivered = (id) => { if (database) database.ref('orders/' + id).update({ deliveryStatus: 'Delivered', isDelivered: true }); else if (allOrdersCache[id]) { allOrdersCache[id].deliveryStatus = 'Delivered'; allOrdersCache[id].isDelivered = true; } refreshAllViews(); };
+window.saveAdminDoNumber = () => { if (activeSelectedOrderId && database) database.ref('orders/' + activeSelectedOrderId).update({ doNumber: (byId('modalDoInput')?.value || '').trim() }); };
+window.saveAdminInvoiceNumber = () => { if (activeSelectedOrderId && database) database.ref('orders/' + activeSelectedOrderId).update({ invoiceNumber: (byId('modalInvoiceInput')?.value || '').trim() }); };
+window.sendDirectWhatsAppToCustomer = () => window.open(https://wa.me/?text=${encodeURIComponent('Order update for ' + activeSelectedCustomer)}`, '_blank');
 
 function checkCustomerLedger() {
-const q = custName.value.trim().toLowerCase();
+const q = (byId('custName')?.value || '').trim().toLowerCase();
 let due = 0;
-Object.values(allOrdersCache).forEach(o => { if (o && !o.isCancelled && (o.customerName || '').toLowerCase() === q) due += Math.max(0, Number(o.totalAmount || 0) - Number(o.receivedAmount || 0)); });
-custOutstanding.innerText = "Rs. " + due.toLocaleString();
+Object.values(allOrdersCache).forEach((o) => {
+if (o && !o.isCancelled && (o.customerName || '').toLowerCase() === q) {
+due += Math.max(0, Number(o.totalAmount || 0) - Number(o.receivedAmount || 0));
 }
+});
+setText('custOutstanding', 'Rs. ' + due.toLocaleString());
+}
+
 function renderCustomerMyOrders() {
-const q = custName.value.trim().toLowerCase();
+const q = (byId('custName')?.value || '').trim().toLowerCase();
 if (!q) return;
 const rows = Object.entries(allOrdersCache).filter(([, o]) => o && (o.customerName || '').toLowerCase() === q);
-customerMyOrdersList.innerHTML = rows.length ? rows.map(([id, o]) => &lt;div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs flex justify-between items-center"&gt; &lt;div&gt;&lt;b&gt;${o.liters} L</b> • Rs. {id}')" class="bg-slate-800 text-amber-400 px-2 py-1 rounded">Invoice</button>
-latex
-{!o.isCancelled && !o.isDelivered ? `<button type="button" onclick="cancelOrderByCustomer('
-
-{id}')" class="bg-red-600 text-white px-2 py-1 rounded">Cancel</button>: ''} &lt;/div&gt; &lt;/div&gt;).join('') : '<p class="text-xs text-slate-500 text-center py-4">No orders found.</p>';
+setHtml('customerMyOrdersList', rows.length ? rows.map(([id, o]) => &lt;div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs flex justify-between items-center"&gt; &lt;div&gt;&lt;b&gt;${o.liters} L</b> • Rs. ${Number(o.totalAmount || 0).toLocaleString()}&lt;/div&gt; &lt;div class="flex gap-1"&gt; &lt;button type="button" onclick="openInvoiceReceiptModal('${id}')" class="bg-slate-800 text-amber-400 px-2 py-1 rounded">Invoice</button>
+${!o.isCancelled && !o.isDelivered ?<button type="button" onclick="cancelOrderByCustomer('${id}')" class="bg-red-600 text-white px-2 py-1 rounded"&gt;Cancel&lt;/button> : ''}
+</div>
+</div>
+`).join('') : '<p class="text-xs text-slate-500 text-center py-4">No orders found.</p>');
 }
 
 function renderAdminOrdersList(data) {
@@ -1489,53 +1522,145 @@ if (o.isCancelled) cancelled++; else if (o.isDelivered) delivered++; else active
 if (currentAdminOrderTab === 'active' && (o.isCancelled || o.isDelivered)) return;
 if (currentAdminOrderTab === 'delivered' && !o.isDelivered) return;
 if (currentAdminOrderTab === 'cancelled' && !o.isCancelled) return;
-items.push(&lt;div onclick="openCustomerDetails('${o.customerName.replace(/'/g, "\'")}')" class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex justify-between items-center cursor-pointer hover:border-red-500/50">
-<div><p class="text-xs font-bold text-white">${o.customerName}&lt;/p&gt;&lt;p class="text-[10px] text-amber-400"&gt;${o.liters} L</p></div>
-<div class="text-right"><p class="text-xs font-black text-red-500">Rs. ${Number(o.totalAmount || 0).toLocaleString()}&lt;/p&gt;&lt;p class="text-[10px] text-slate-400"&gt;${o.deliveryStatus}</p></div>
+const safeName = String(o.customerName).replace(/'/g, "\'");
+items.push(&lt;div onclick="openCustomerDetails('${safeName}')" class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex justify-between items-center cursor-pointer hover:border-red-500/50">
+<div><p class="text-xs font-bold text-white">{o.liters} L</p></div>
+<div class="text-right"><p class="text-xs font-black text-red-500">Rs. {o.deliveryStatus}</p></div>
 </div>
 `);
 });
-totalOrdersCount.innerText = cntActive.innerText = active;
-cntDelivered.innerText = delivered;
-cntCancelled.innerText = cancelled;
-ordersList.innerHTML = items.join('') || '<p class="text-xs text-slate-500 text-center py-4">No orders.</p>';
+setText('totalOrdersCount', String(active));
+setText('cntActive', String(active));
+setText('cntDelivered', String(delivered));
+setText('cntCancelled', String(cancelled));
+setHtml('ordersList', items.join('') || '<p class="text-xs text-slate-500 text-center py-4">No orders.</p>');
 }
 
-function openReportCustomizerModal() { reportCustomizerModal.classList.remove('hidden'); }
-function closeReportCustomizerModal() { reportCustomizerModal.classList.add('hidden'); }
-function processAndGenerateCustomReport() {
-const q = reportSearchInput.value.trim().toLowerCase();
-const rows = Object.values(allOrdersCache).filter(o => o && (!q || (o.customerName || '').toLowerCase().includes(q)));
-reportContent.innerHTML = <table class="w-full text-left text-[11px]"&gt;&lt;thead&gt;&lt;tr class="text-red-400"&gt;&lt;th class="p-2"&gt;Customer&lt;/th&gt;&lt;th class="p-2"&gt;Qty&lt;/th&gt;&lt;th class="p-2"&gt;Amount&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;${rows.map(o => <tr&gt;&lt;td class="p-2"&gt;${o.customerName}</td><td class="p-2">${o.liters} L&lt;/td&gt;&lt;td class="p-2"&gt;Rs. ${Number(o.totalAmount || 0).toLocaleString()}</td></tr>).join('')}&lt;/tbody&gt;&lt;/table>;
-closeReportCustomizerModal(); reportOutputContainer.classList.remove('hidden');
+window.addTransportExpense = () => {
+const amt = Number(byId('expenseAmount')?.value || 0);
+if (!amt) return;
+const exp = { id: 'exp_' + Date.now(), tanker: byId('expenseTankerNo')?.value || 'Tanker', type: byId('expenseType')?.value || 'Tanker Rent', amount: amt };
+if (database) database.ref('expenses').push(exp); else transportExpensesList.push(exp);
+if (byId('expenseTankerNo')) byId('expenseTankerNo').value = '';
+if (byId('expenseAmount')) byId('expenseAmount').value = '';
+renderTransportExpenses();
+};
+window.deleteExpense = (id) => {
+if (database) database.ref('expenses/' + id).remove();
+else transportExpensesList = transportExpensesList.filter((e) => e.id !== id);
+renderTransportExpenses();
+};
+function renderTransportExpenses() {
+const totalExp = transportExpensesList.reduce((a, b) => a + Number(b.amount || 0), 0);
+setHtml('expenseListContainer', transportExpensesList.map((e) => <div class="bg-slate-900 p-2 rounded-xl flex justify-between"&gt;&lt;span&gt;${e.tanker} (${e.type})&lt;/span&gt;&lt;span&gt;Rs. ${Number(e.amount).toLocaleString()} <button type="button" onclick="deleteExpense('${e.id}')" class="text-red-500 ml-2"&gt;x&lt;/button&gt;&lt;/span&gt;&lt;/div>).join(''));
+setText('totalExpenseDisplay', 'Rs. ' + totalExp.toLocaleString());
+const rev = Object.values(allOrdersCache).filter((o) => o && !o.isCancelled).reduce((a, b) => a + Number(b.totalAmount || 0), 0);
+const net = rev - totalExp;
+['netProfitDisplay', 'plTotalRevenue', 'modalPlRev'].forEach((id) => setText(id, 'Rs. ' + rev.toLocaleString()));
+['plTotalExpenses', 'modalPlExp'].forEach((id) => setText(id, 'Rs. ' + totalExp.toLocaleString()));
+['plNetMargin', 'modalPlNet', 'netProfitDisplay'].forEach((id) => setText(id, 'Rs. ' + net.toLocaleString()));
 }
-function closeReportOutput() { reportOutputContainer.classList.add('hidden'); }
+window.openPLReportModal = () => showEl('plReportModal', true);
+window.closePLReportModal = () => showEl('plReportModal', false);
+
+function initSignaturePad() {
+signCanvas = byId('signatureCanvas');
+if (!signCanvas) return;
+signCtx = signCanvas.getContext('2d');
+signCanvas.width = signCanvas.offsetWidth || 320;
+signCanvas.height = 176;
+signCtx.strokeStyle = '#38bdf8';
+signCtx.lineWidth = 2.5;
+const pos = (e) => { const r = signCanvas.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return { x: t.clientX - r.left, y: t.clientY - r.top }; };
+signCanvas.onmousedown = (e) => { isDrawing = true; signCtx.beginPath(); const p = pos(e); signCtx.moveTo(p.x, p.y); };
+signCanvas.onmousemove = (e) => { if (!isDrawing) return; const p = pos(e); signCtx.lineTo(p.x, p.y); signCtx.stroke(); };
+signCanvas.onmouseup = () => { isDrawing = false; };
+}
+window.openSignatureModal = (id) => { activeSigningOrderId = id; showEl('signatureModal', true); };
+window.clearSignatureCanvas = () => { if (signCtx && signCanvas) signCtx.clearRect(0, 0, signCanvas.width, signCanvas.height); };
+window.saveDeliverySignature = () => {
+if (!activeSigningOrderId || !signCanvas) return;
+const sig = signCanvas.toDataURL('image/png');
+if (database) database.ref('orders/' + activeSigningOrderId).update({ isDelivered: true, deliveryStatus: 'Delivered', deliverySignature: sig });
+else if (allOrdersCache[activeSigningOrderId]) { allOrdersCache[activeSigningOrderId].isDelivered = true; allOrdersCache[activeSigningOrderId].deliverySignature = sig; }
+showEl('signatureModal', false);
+refreshAllViews();
+};
+window.viewSignatureProof = (id) => {
+const img = byId('signatureProofImg');
+if (img && allOrdersCache[id]?.deliverySignature) { img.src = allOrdersCache[id].deliverySignature; showEl('viewSignModal', true); }
+};
+
+window.openReportCustomizerModal = () => showEl('reportCustomizerModal', true);
+window.closeReportCustomizerModal = () => showEl('reportCustomizerModal', false);
+window.processAndGenerateCustomReport = () => {
+const q = (byId('reportSearchInput')?.value || '').trim().toLowerCase();
+const rows = Object.values(allOrdersCache).filter((o) => o && (!q || (o.customerName || '').toLowerCase().includes(q)));
+setHtml('reportContent', <table class="w-full text-left text-[11px]"&gt;&lt;thead&gt;&lt;tr class="text-red-400"&gt;&lt;th class="p-2"&gt;Customer&lt;/th&gt;&lt;th class="p-2"&gt;Qty&lt;/th&gt;&lt;th class="p-2"&gt;Amount&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;${rows.map((o) => <tr&gt;&lt;td class="p-2"&gt;${o.customerName}</td><td class="p-2">{Number(o.totalAmount || 0).toLocaleString()}</td></tr>).join('')}&lt;/tbody&gt;&lt;/table>);
+window.closeReportCustomizerModal();
+showEl('reportOutputContainer', true);
+};
+window.closeReportOutput = () => showEl('reportOutputContainer', false);
 function triggerMobileDownload(name, content, mime) {
 const url = URL.createObjectURL(new Blob([content], { type: mime }));
 const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
 }
-function exportReportPDF() { triggerMobileDownload(Report_${Date.now()}.txt, reportContent.innerText, 'text/plain'); } function exportReportCSV() { const csv = Array.from(reportContent.querySelectorAll('tr')).map(r =&gt; Array.from(r.children).map(c =&gt;"latex
-{c.innerText}"`).join(',')).join('\n'); triggerMobileDownload(`Report_
+window.exportReportPDF = () => triggerMobileDownload(Report_${Date.now()}.txt, byId('reportContent')?.innerText || '', 'text/plain'); window.exportReportCSV = () =&gt; { const csv = Array.from(document.querySelectorAll('#reportContent tr')).map((r) =&gt; Array.from(r.children).map((c) =&gt;"${c.innerText}").join(',')).join('\n');
+triggerMobileDownload(Report_${Date.now()}.csv`, csv, 'text/csv');
+};
 
-{Date.now()}.csv`, csv, 'text/csv');
-}
-
-function openCustomerDetails(name) {
+window.openCustomerDetails = (name) => {
 activeSelectedCustomer = name;
-modalCustName.innerText = name;
+activeSelectedOrderId = null;
+setText('modalCustName', name);
 let count = 0, due = 0, historyHtml = '';
 Object.entries(allOrdersCache).forEach(([id, o]) => {
 if (o && (o.customerName || '').toLowerCase() === name.toLowerCase()) {
 count++;
 if (!activeSelectedOrderId) activeSelectedOrderId = id;
 if (!o.isCancelled) due += Math.max(0, Number(o.totalAmount || 0) - Number(o.receivedAmount || 0));
-historyHtml += <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center text-xs"&gt;&lt;div&gt;&lt;b&gt;${o.liters} L</b> • Rs. ${Number(o.totalAmount || 0).toLocaleString()}&lt;/div&gt;&lt;button type="button" onclick="openInvoiceReceiptModal('${id}')" class="bg-slate-800 text-amber-400 text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Invoice</button></div>; } }); modalTotalOrders.innerText = count; modalTotalOutstanding.innerText = "Rs. " + due.toLocaleString(); modalPaymentHistory.innerHTML = historyHtml; adminDispatchControl.innerHTML =<button type="button" onclick="adminSetOnTheWay('${activeSelectedOrderId}')" class="w-1/2 bg-amber-600 text-white text-xs font-bold py-2 rounded-xl"&gt;On The Way&lt;/button&gt;&lt;button type="button" onclick="adminSetDelivered('${activeSelectedOrderId}')" class="w-1/2 bg-emerald-600 text-white text-xs font-bold py-2 rounded-xl"&gt;Delivered&lt;/button>;
-customerModal.classList.remove('hidden');
+historyHtml += <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center text-xs"&gt;&lt;div&gt;&lt;b&gt;${o.liters} L</b> • Rs. {id}')" class="bg-slate-800 text-amber-400 text-[10px] font-bold px-2.5 py-1.5 rounded-lg">Invoice</button></div>; } }); setText('modalTotalOrders', String(count)); setText('modalTotalOutstanding', 'Rs. ' + due.toLocaleString()); setHtml('modalPaymentHistory', historyHtml); setHtml('adminDispatchControl',<button type="button" onclick="adminSetOnTheWay('{activeSelectedOrderId}')" class="w-1/2 bg-emerald-600 text-white text-xs font-bold py-2 rounded-xl">Delivered</button>`);
+showEl('customerModal', true);
+};
+window.closeModal = () => showEl('customerModal', false);
+window.openCompanyProfileModal = () => { applyCustomBrandLogo(); renderCompanyProfileUI(); showEl('companyProfileModal', true); };
+window.closeCompanyProfileModal = () => showEl('companyProfileModal', false);
+
+function refreshAllViews() {
+renderCustomerMyOrders();
+renderAdminOrdersList(allOrdersCache);
+checkCustomerLedger();
+renderTransportExpenses();
+loadAdminPaymentSettings();
+applyCustomBrandLogo();
+renderCompanyProfileUI();
+renderInvoiceCustomSummary();
 }
-function closeModal() { customerModal.classList.add('hidden'); }
-function openCompanyProfileModal() { applyCustomBrandLogo(); renderCompanyProfileUI(); companyProfileModal.classList.remove('hidden'); }
-function closeCompanyProfileModal() { companyProfileModal.classList.add('hidden'); }
-function refreshAllViews() { renderCustomerMyOrders(); renderAdminOrdersList(allOrdersCache); checkCustomerLedger(); renderTransportExpenses(); loadAdminPaymentSettings(); applyCustomBrandLogo(); renderCompanyProfileUI(); renderInvoiceCustomSummary(); }
+
+if (database) {
+try {
+database.ref('customBrandLogo').on('value', (s) => { const v = s.val(); customBrandLogoBase64 = v && v.image ? v.image : (typeof v === 'string' ? v : null); applyCustomBrandLogo(); });
+database.ref('companyProfileData').on('value', (s) => { if (s.val()) { setLocalCompanyProfileCache(s.val()); renderCompanyProfileUI(); } });
+database.ref('invoiceCustomSettings').on('value', (s) => { if (s.val()) { setLocalInvoiceCustomCache(s.val()); renderInvoiceCustomSummary(); } });
+database.ref('fuelRate').on('value', (s) => { const val = Number(s.val()); if (val >= 150 && val <= 800) { ratePerLiter = val; updateRateUI(); } });
+database.ref('orders').on('value', (s) => { if (s.val()) { allOrdersCache = s.val(); refreshAllViews(); } });
+} catch (_) {}
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+try {
+const inp = byId('customFuelFeedUrlInput'); if (inp) inp.value = getCustomFuelFeedUrl();
+const wa = byId('adminWhatsAppInput'); if (wa) wa.value = localStorage.getItem('admin_wa_number') || '923001234567';
+const pin = byId('customAdminPinInput'); if (pin) pin.value = localStorage.getItem('admin_custom_pin') || '';
+window.onLocationDropdownChange();
+initSignaturePad();
+startAutoFuelRateSync();
+refreshAllViews();
+} catch (_) {}
+clearTimeout(splashFallback);
+setTimeout(dismissSplashScreen, 350);
+});
+})();
 </script>
 </body>
 </html>
