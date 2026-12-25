@@ -4,6 +4,50 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Xperts Trading - Diesel Supply & Logistics Karachi</title>
+    <meta name="description" content="Xperts Trading is a Karachi-based high speed diesel (HSD) supplier providing 24/7 fuel delivery, bookings, and logistics.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://xpertstrading.vercel.app/">
+    <link rel="icon" type="image/png" sizes="192x192" href="/logo.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="/logo.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Xperts Trading">
+    <meta property="og:title" content="Xperts Trading">
+    <meta property="og:description" content="Diesel Supply & Logistics Karachi — direct booking, live rate sync, and invoicing.">
+    <meta property="og:url" content="https://xpertstrading.vercel.app/">
+    <meta property="og:image" content="https://xpertstrading.vercel.app/logo.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://xpertstrading.vercel.app/#website",
+          "url": "https://xpertstrading.vercel.app/",
+          "name": "Xperts Trading",
+          "alternateName": "Xperts Trading Karachi",
+          "publisher": { "@id": "https://xpertstrading.vercel.app/#organization" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://xpertstrading.vercel.app/#organization",
+          "name": "Xperts Trading",
+          "url": "https://xpertstrading.vercel.app/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://xpertstrading.vercel.app/logo.png"
+          },
+          "telephone": "+92-344-1122334",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "A-107, Block S, North Nazimabad",
+            "addressLocality": "Karachi",
+            "postalCode": "74700",
+            "addressCountry": "PK"
+          }
+        }
+      ]
+    }
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -347,7 +391,7 @@
                             </div>
                         </div>
                         <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800/80 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center text-xs">
-                            <input type="url" id="customFuelFeedUrlInput" placeholder="Optional custom JSON/API fuel feed URL (default: /.netlify/functions/diesel-rate)" class="flex-grow bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-500">
+                            <input type="url" id="customFuelFeedUrlInput" placeholder="Optional custom JSON/API fuel feed URL (default: /api/diesel-rate)" class="flex-grow bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-500">
                             <button type="button" onclick="saveCustomFuelFeedUrl()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs transition flex-shrink-0">Save Feed URL</button>
                         </div>
                     </div>
@@ -850,7 +894,9 @@
         const splashFallback = setTimeout(dismissSplashScreen, 1500);
 
         const DEFAULT_DIESEL_RATE = 341;
-        const NETLIFY_DIESEL_ENDPOINT = '/.netlify/functions/diesel-rate';
+        const MIN_VALID_HSD = 240;
+        const MAX_VALID_HSD = 450;
+        const VERCEL_DIESEL_ENDPOINT = '/api/diesel-rate';
         const TARGET_FUEL_PAGES = [
             'https://psopk.com/en/fuels/fuel-prices',
             'https://psopk.com/fuels/fuel-prices',
@@ -935,6 +981,11 @@
         function setHtml(id, val) { const el = byId(id); if (el) el.innerHTML = val; }
         function showEl(id, show) { const el = byId(id); if (el) el.classList.toggle('hidden', !show); }
 
+        function isValidHsdRate(val) {
+            const num = Math.round(Number(val));
+            return Number.isFinite(num) && num >= MIN_VALID_HSD && num <= MAX_VALID_HSD ? num : null;
+        }
+
         function normalizeCompanyProfile(raw) {
             const m = Object.assign({}, defaultCompanyProfile, (raw && typeof raw === 'object') ? raw : {});
             m.photos = Array.isArray(m.photos) ? m.photos : (m.photos && typeof m.photos === 'object' ? Object.values(m.photos) : []);
@@ -1001,7 +1052,7 @@
 
         function getFuelFeedCandidates() {
             const customUrl = getCustomFuelFeedUrl();
-            const urls = [NETLIFY_DIESEL_ENDPOINT];
+            const urls = [VERCEL_DIESEL_ENDPOINT];
             if (customUrl) {
                 urls.push(customUrl);
                 if (!customUrl.startsWith('/') && !customUrl.includes('allorigins.win') && !customUrl.includes('corsproxy.io')) {
@@ -1031,15 +1082,27 @@
             if (!payload) return null;
             try {
                 const json = JSON.parse(payload);
-                const candidate = json.diesel || json.hsd || json.highSpeedDiesel || json.hiCetaneDiesel || json.rate || json.price;
-                const num = Number(String(candidate || '').replace(/[^0-9.]/g, ''));
-                if (num >= 150 && num <= 800) return Math.round(num);
+                const candidate = json.diesel ?? json.hsd ?? json.highSpeedDiesel ?? json.hiCetaneDiesel ?? json.rate ?? json.price;
+                const num = isValidHsdRate(String(candidate ?? '').replace(/[^0-9.]/g, ''));
+                if (num) return num;
             } catch (_) {}
-            const cleanText = String(payload).replace(/<[^>]+>/gi, ' ').replace(/\s+/g, ' ');
-            const match = cleanText.match(/(?:hi-?cetane\s*diesel|high\s*speed\s*diesel|hsd|diesel)[^0-9]{0,55}(?:rs\.?|pkr)?\s*([2345]\d{2}(?:\.\d+)?)/i);
-            if (match && match[1]) {
-                const parsed = Number(match[1]);
-                if (parsed >= 150 && parsed <= 800) return Math.round(parsed);
+            const cleanText = String(payload)
+                .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                .replace(/<[^>]+>/gi, ' ')
+                .replace(/&nbsp;/gi, ' ')
+                .replace(/\s+/g, ' ');
+
+            const patterns = [
+                /(?:high\s*speed\s*diesel|hi-?cetane\s*diesel)\s*(?:\(\s*hsd\s*\))?\s*[:\-–]?\s*(?:rs\.?|pkr)?\s*(\d{3}(?:\.\d+)?)/i,
+                /\bhsd\b[^0-9]{0,25}(?:rs\.?|pkr)?\s*(\d{3}(?:\.\d+)?)/i
+            ];
+            for (const rx of patterns) {
+                const match = cleanText.match(rx);
+                if (match && match[1]) {
+                    const num = isValidHsdRate(match[1]);
+                    if (num) return num;
+                }
             }
             return null;
         }
@@ -1063,7 +1126,7 @@
                     if (!res.ok) continue;
                     const rate = parseDieselRateFromText(await res.text());
                     if (rate) {
-                        lastOnlineFuelSource = url === NETLIFY_DIESEL_ENDPOINT ? 'Netlify Sync' : (url.includes('psopk.com') ? 'PSOPK' : 'Live Feed');
+                        lastOnlineFuelSource = url === VERCEL_DIESEL_ENDPOINT ? 'Vercel Sync' : (url.includes('psopk.com') ? 'PSOPK' : 'Live Feed');
                         return rate;
                     }
                 } catch (_) {}
@@ -1089,18 +1152,18 @@
                 if (notifyAdmin && isAdminLoggedIn) showNotificationToast('Online Fuel Rate Synced', `Rate: Rs. ${ratePerLiter}/L`, 'admin');
                 return true;
             }
-            let cached = 0;
-            try { cached = Number(localStorage.getItem('cached_diesel_rate')); } catch (_) {}
-            ratePerLiter = (cached >= 150 && cached <= 800) ? cached : DEFAULT_DIESEL_RATE;
+            let cached = null;
+            try { cached = isValidHsdRate(localStorage.getItem('cached_diesel_rate')); } catch (_) {}
+            ratePerLiter = cached || DEFAULT_DIESEL_RATE;
             updateRateUI();
             updateFuelSyncStatusLabel(`Active Rate Rs. ${ratePerLiter}/L`, false);
             return false;
         };
 
         function startAutoFuelRateSync() {
-            let cached = 0;
-            try { cached = Number(localStorage.getItem('cached_diesel_rate')); } catch (_) {}
-            ratePerLiter = (cached >= 150 && cached <= 800) ? cached : DEFAULT_DIESEL_RATE;
+            let cached = null;
+            try { cached = isValidHsdRate(localStorage.getItem('cached_diesel_rate')); } catch (_) {}
+            ratePerLiter = cached || DEFAULT_DIESEL_RATE;
             updateRateUI();
             window.syncOnlineFuelPrice(false);
             if (autoFuelSyncTimer) clearInterval(autoFuelSyncTimer);
@@ -1119,11 +1182,15 @@
         };
         window.setLiters = function (v) { const el = byId('literInput'); if (el) el.value = v; window.calculateTotal(); };
         window.updateFuelRate = function () {
-            const r = prompt('New Diesel Rate:', ratePerLiter);
-            if (r && !isNaN(r) && Number(r) > 0) {
-                ratePerLiter = Math.round(Number(r));
+            const r = prompt('New Diesel Rate (240–450 Rs/L):', ratePerLiter);
+            const valid = isValidHsdRate(r);
+            if (valid) {
+                ratePerLiter = valid;
+                try { localStorage.setItem('cached_diesel_rate', String(ratePerLiter)); } catch (_) {}
                 if (database) database.ref('fuelRate').set(ratePerLiter);
                 updateRateUI();
+            } else if (r !== null) {
+                alert(`Please enter a valid diesel rate between ${MIN_VALID_HSD} and ${MAX_VALID_HSD}.`);
             }
         };
         window.saveCustomFuelFeedUrl = function () {
@@ -1693,7 +1760,14 @@
                 database.ref('customBrandLogo').on('value', (s) => { const v = s.val(); customBrandLogoBase64 = v && v.image ? v.image : (typeof v === 'string' ? v : null); applyCustomBrandLogo(); });
                 database.ref('companyProfileData').on('value', (s) => { if (s.val()) { setLocalCompanyProfileCache(s.val()); renderCompanyProfileUI(); } });
                 database.ref('invoiceCustomSettings').on('value', (s) => { if (s.val()) { setLocalInvoiceCustomCache(s.val()); renderInvoiceCustomSummary(); } });
-                database.ref('fuelRate').on('value', (s) => { const val = Number(s.val()); if (val >= 150 && val <= 800) { ratePerLiter = val; updateRateUI(); } });
+                database.ref('fuelRate').on('value', (s) => {
+                    const val = isValidHsdRate(s.val());
+                    if (val) {
+                        ratePerLiter = val;
+                        try { localStorage.setItem('cached_diesel_rate', String(val)); } catch (_) {}
+                        updateRateUI();
+                    }
+                });
                 database.ref('orders').on('value', (s) => { if (s.val()) { allOrdersCache = s.val(); refreshAllViews(); } });
             } catch (_) {}
         }
