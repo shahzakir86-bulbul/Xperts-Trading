@@ -903,6 +903,9 @@
             'https://www.pakistanspace.com/fuel-prices-in-pakistan/'
         ];
 
+        const PRIMARY_RTDB_URL = 'https://xperts-trading-default-rtdb.firebaseio.com';
+        const DEFAULT_WHATSAPP_TEMPLATE = '*NEW DIESEL ORDER ALERT!* ⛽\n*Customer:* {customer}\n*Phone:* {phone}\n*Quantity:* {liters} L\n*Location:* {location}\n*Total:* Rs. {total}';
+
         let ratePerLiter = DEFAULT_DIESEL_RATE;
         let isAdminLoggedIn = false;
         let activeSelectedCustomer = '';
@@ -917,6 +920,8 @@
         let customBrandLogoBase64 = null;
         let adminCustomAudioBase64 = null;
         let customerCustomAudioBase64 = null;
+        let adminWhatsAppTemplate = DEFAULT_WHATSAPP_TEMPLATE;
+        let customFuelFeedUrlsList = [];
         let signCanvas = null;
         let signCtx = null;
         let isDrawing = false;
@@ -925,6 +930,8 @@
             customBrandLogoBase64 = localStorage.getItem('custom_brand_logo_base64') || null;
             adminCustomAudioBase64 = localStorage.getItem('admin_custom_audio_base64') || null;
             customerCustomAudioBase64 = localStorage.getItem('cust_custom_audio_base64') || null;
+            adminWhatsAppTemplate = localStorage.getItem('admin_wa_template') || DEFAULT_WHATSAPP_TEMPLATE;
+            customFuelFeedUrlsList = JSON.parse(localStorage.getItem('custom_fuel_feed_urls_list') || '[]') || [];
         } catch (_) {}
 
         let transportExpensesList = [
@@ -971,7 +978,10 @@
         try {
             if (typeof firebase !== 'undefined' && firebase.apps) {
                 if (!firebase.apps.length) {
-                    firebase.initializeApp({ databaseURL: 'https://xperts-trading-78d20-default-rtdb.asia-southeast1.firebasedatabase.app/' });
+                    firebase.initializeApp({
+                        projectId: 'xperts-trading',
+                        databaseURL: PRIMARY_RTDB_URL
+                    });
                 }
                 database = firebase.database();
             }
@@ -1042,8 +1052,18 @@
             try { localStorage.setItem('invoice_custom_settings', JSON.stringify(currentInvoiceSettings)); } catch (_) {}
         }
 
+        function normalizePaymentSettings(raw) {
+            const m = Object.assign({}, defaultPaymentSettings, (raw && typeof raw === 'object') ? raw : {});
+            return {
+                bank: Object.assign({}, defaultPaymentSettings.bank, m.bank || {}),
+                easypaisa: Object.assign({}, defaultPaymentSettings.easypaisa, m.easypaisa || {}),
+                jazzcash: Object.assign({}, defaultPaymentSettings.jazzcash, m.jazzcash || {}),
+                raast: Object.assign({}, defaultPaymentSettings.raast, m.raast || {})
+            };
+        }
+
         function getAdminPaymentSettings() {
-            try { return JSON.parse(localStorage.getItem('admin_payment_settings')) || defaultPaymentSettings; } catch (_) { return defaultPaymentSettings; }
+            try { return normalizePaymentSettings(JSON.parse(localStorage.getItem('admin_payment_settings'))); } catch (_) { return normalizePaymentSettings(null); }
         }
 
         function getCustomFuelFeedUrl() {
@@ -1052,14 +1072,15 @@
 
         function getFuelFeedCandidates() {
             const customUrl = getCustomFuelFeedUrl();
+            const extraList = Array.isArray(customFuelFeedUrlsList) ? customFuelFeedUrlsList : [];
             const urls = [VERCEL_DIESEL_ENDPOINT];
-            if (customUrl) {
-                urls.push(customUrl);
-                if (!customUrl.startsWith('/') && !customUrl.includes('allorigins.win') && !customUrl.includes('corsproxy.io')) {
-                    const enc = encodeURIComponent(customUrl);
+            [customUrl, ...extraList].filter(Boolean).forEach((u) => {
+                urls.push(u);
+                if (!u.startsWith('/') && !u.includes('allorigins.win') && !u.includes('corsproxy.io')) {
+                    const enc = encodeURIComponent(u);
                     urls.push(`https://api.allorigins.win/raw?url=${enc}`, `https://corsproxy.io/?${enc}`);
                 }
-            }
+            });
             TARGET_FUEL_PAGES.forEach((u) => {
                 const enc = encodeURIComponent(u);
                 urls.push(u, `https://api.allorigins.win/raw?url=${enc}`, `https://api.allorigins.win/get?url=${enc}`, `https://corsproxy.io/?${enc}`);
@@ -1505,10 +1526,19 @@
         };
 
         window.saveAdminWhatsAppSettings = () => {
+            const number = (byId('adminWhatsAppInput')?.value || '').trim();
+            const enabled = Boolean(byId('whatsappToggle')?.checked ?? true);
             try {
-                localStorage.setItem('admin_wa_number', (byId('adminWhatsAppInput')?.value || '').trim());
-                localStorage.setItem('admin_wa_enabled', String(byId('whatsappToggle')?.checked ?? true));
+                localStorage.setItem('admin_wa_number', number);
+                localStorage.setItem('admin_wa_enabled', String(enabled));
+                localStorage.setItem('admin_wa_template', adminWhatsAppTemplate);
             } catch (_) {}
+            if (database) {
+                try {
+                    database.ref('adminWaSettings').set({ number, enabled, updatedAt: Date.now() });
+                    database.ref('adminWhatsAppTemplate').set(adminWhatsAppTemplate);
+                } catch (_) {}
+            }
         };
         window.saveCustomAdminPin = () => {
             try { localStorage.setItem('admin_custom_pin', (byId('customAdminPinInput')?.value || '').trim()); } catch (_) {}
@@ -1599,12 +1629,15 @@
         function checkCustomerLedger() {
             const q = (byId('custName')?.value || '').trim().toLowerCase();
             let due = 0;
+            let lastStatus = 'No Dues / Paid';
             Object.values(allOrdersCache).forEach((o) => {
                 if (o && !o.isCancelled && (o.customerName || '').toLowerCase() === q) {
                     due += Math.max(0, Number(o.totalAmount || 0) - Number(o.receivedAmount || 0));
+                    lastStatus = o.deliveryStatus || (o.isDelivered ? 'Delivered' : 'Active');
                 }
             });
             setText('custOutstanding', 'Rs. ' + due.toLocaleString());
+            setText('custLastStatus', q ? lastStatus : 'No Dues / Paid');
         }
 
         function renderCustomerMyOrders() {
@@ -1760,6 +1793,52 @@
                 database.ref('customBrandLogo').on('value', (s) => { const v = s.val(); customBrandLogoBase64 = v && v.image ? v.image : (typeof v === 'string' ? v : null); applyCustomBrandLogo(); });
                 database.ref('companyProfileData').on('value', (s) => { if (s.val()) { setLocalCompanyProfileCache(s.val()); renderCompanyProfileUI(); } });
                 database.ref('invoiceCustomSettings').on('value', (s) => { if (s.val()) { setLocalInvoiceCustomCache(s.val()); renderInvoiceCustomSummary(); } });
+                database.ref('adminPaymentSettings').on('value', (s) => {
+                    if (s.val()) {
+                        try { localStorage.setItem('admin_payment_settings', JSON.stringify(normalizePaymentSettings(s.val()))); } catch (_) {}
+                        loadAdminPaymentSettings();
+                    }
+                });
+                database.ref('adminWhatsAppTemplate').on('value', (s) => {
+                    if (typeof s.val() === 'string' && s.val().trim()) {
+                        adminWhatsAppTemplate = s.val();
+                        try { localStorage.setItem('admin_wa_template', adminWhatsAppTemplate); } catch (_) {}
+                    }
+                });
+                database.ref('adminWaSettings').on('value', (s) => {
+                    const v = s.val();
+                    if (!v || typeof v !== 'object') return;
+                    if (typeof v.number === 'string') {
+                        const wa = byId('adminWhatsAppInput');
+                        if (wa && document.activeElement !== wa) wa.value = v.number;
+                        try { localStorage.setItem('admin_wa_number', v.number); } catch (_) {}
+                    }
+                    if (typeof v.enabled === 'boolean') {
+                        const tog = byId('whatsappToggle');
+                        if (tog) tog.checked = v.enabled;
+                        try { localStorage.setItem('admin_wa_enabled', String(v.enabled)); } catch (_) {}
+                    }
+                });
+                database.ref('customFuelFeedUrl').on('value', (s) => {
+                    if (typeof s.val() === 'string') {
+                        const inp = byId('customFuelFeedUrlInput');
+                        if (inp && document.activeElement !== inp) inp.value = s.val();
+                        try { localStorage.setItem('custom_fuel_feed_url', s.val()); } catch (_) {}
+                    }
+                });
+                database.ref('customFuelFeedUrlsList').on('value', (s) => {
+                    const v = s.val();
+                    if (Array.isArray(v)) customFuelFeedUrlsList = v;
+                    else if (v && typeof v === 'object') customFuelFeedUrlsList = Object.values(v);
+                    try { localStorage.setItem('custom_fuel_feed_urls_list', JSON.stringify(customFuelFeedUrlsList)); } catch (_) {}
+                });
+                database.ref('expenses').on('value', (s) => {
+                    const v = s.val();
+                    if (v && typeof v === 'object') {
+                        transportExpensesList = Object.entries(v).map(([id, item]) => Object.assign({ id }, item));
+                        renderTransportExpenses();
+                    }
+                });
                 database.ref('fuelRate').on('value', (s) => {
                     const val = isValidHsdRate(s.val());
                     if (val) {
