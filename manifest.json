@@ -1,24 +1,17 @@
 {
-  "name": "Xperts Trading - Diesel Supply",
+  "name": "Xperts Trading",
   "short_name": "Xperts Trading",
-  "description": "High-Speed Diesel Supply & Logistics in Karachi",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Karachi best diesel supplier and pure diesel supply portal.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#020617",
   "theme_color": "#020617",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/2933/2933921.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/2933/2933921.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23020617'/%3E%3Crect x='24' y='24' width='464' height='464' rx='80' fill='%23dc2626'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Arial,sans-serif' font-size='260' font-weight='900'%3EX%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
